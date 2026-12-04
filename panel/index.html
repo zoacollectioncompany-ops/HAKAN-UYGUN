@@ -152,7 +152,7 @@ dialog::backdrop { background: rgba(10, 16, 13, .5); }
 .fgrid .full { grid-column: 1 / -1; }
 .x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 6px; }
 .hist { list-style: none; padding: 0; display: grid; gap: 8px; font-size: 14px; }
-.hist li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; }
+.hist li { display: grid; gap: 10px; }
 .hist time { color: var(--muted); font-size: 13px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); font-weight: 400; margin: 0; }
 .check input { width: 16px; height: 16px; }
@@ -216,6 +216,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 body.ro [data-act^="new-"], body.ro [data-act^="edit-"], body.ro [data-act="up-open"], body.ro [data-act="del-cat"], body.ro [data-act="sam-for"],
 body.ro [data-act="ord-for"], body.ro [data-act="add-note"], body.ro [data-act="m-sent"], body.ro [data-act="wipe-examples"], body.ro [data-act="profile"], body.ro #d-note { display: none; }
 body.ro [data-chg]:not([data-chg="kat-filter"]) { pointer-events: none; }
+body.ro [data-w] { display: none; }
+.hist li { grid-template-columns: 86px 1fr auto; align-items: start; }
+.hist .mini { display: flex; gap: 4px; }
+.linkbtn { border: 0; background: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline; }
+.linkbtn:hover { color: var(--ink); }
+.with-add { display: flex; gap: 8px; align-items: center; }
+.with-add select { flex: 1; min-width: 0; }
 
 @media (max-width: 900px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -286,7 +293,7 @@ var ORDER_ST = [['onay', 'Onaylandı', ''], ['uretim', 'Üretimde', 'warn'], ['k
 var CURR = ['EUR', 'USD', 'GBP', 'TRY'];
 var MAIL_TYPES = [['intro', 'İlk tanıtım'], ['followup', 'Takip (cevap gelmedi)'], ['sample', 'Numune sonrası'], ['offer', 'Fiyat teklifi']];
 var LANGS = [['en', 'İngilizce', 'English'], ['de', 'Almanca', 'German'], ['it', 'İtalyanca', 'Italian'], ['fr', 'Fransızca', 'French'], ['es', 'İspanyolca', 'Spanish'], ['tr', 'Türkçe', 'Turkish']];
-var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs'];
+var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs', 'templates', 'mails'];
 var CAT_KINDS = [['katalog', 'Katalog'], ['fiyat', 'Fiyat listesi'], ['foto', 'Deri fotoğrafı'], ['diger', 'Diğer']];
 var FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 var TABS = ['ozet', 'musteriler', 'ureticiler', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'kullanicilar'];
@@ -294,7 +301,7 @@ var ROLES = [['editor', 'Düzenleyebilir'], ['viewer', 'Sadece görüntüler'], 
 var SB_URL = 'https://jtztmzjgozehapbgjzbq.supabase.co', SB_KEY = 'sb_publishable_HM3UjybqItOJf2LtdXKcIA_Iyh5T_te', MAIL_DOMAIN = '@deripanel.local';
 
 /* ---------- State ---------- */
-var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, profile: {} };
+var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, templates: {}, mails: {}, profile: {} };
 var loaded = {}, ready = false, db = null, sample = null, assets = null;
 var sb = window.supabase.createClient(SB_URL, SB_KEY);
 var me = null, role = null, canWrite = false, U = [], uNote = '', writes = 0;
@@ -466,14 +473,14 @@ function vOzet() {
     '<div class="card tile"><b class="num">' + esc(waitTxt) + '</b><span>Bekleyen komisyon</span></div></div>';
 
   h += '<div class="grid2"><div class="stack">';
-  h += '<div class="card"><h3>Yapılacaklar</h3>';
+  h += '<div class="card"><div class="head" style="margin-bottom:12px"><h3>Yapılacaklar</h3><button class="btn sm" data-w data-act="todo-new">Hatırlatma ekle</button></div>';
   if (!due.length) h += '<p class="muted">Önümüzdeki 7 gün için planlanmış takip yok.</p>';
   else {
     h += '<ul class="list">';
     due.forEach(function (d) {
       h += '<li><div class="what"><b>' + esc(d.c.company) + '</b> <span class="chip ' + stage(d.c.stage).c + '">' + esc(stage(d.c.stage).t) + '</span><div class="small muted">' + esc(d.text) + '</div></div>' +
         '<div class="acts"><span class="chip ' + (d.late ? 'bad' : '') + '">' + esc(d.late && d.date < today() ? 'Gecikti: ' + fmtDate(d.date) : fmtDate(d.date)) + '</span>' +
-        '<button class="btn sm" data-act="mail-for" data-id="' + esc(d.c.id) + '">Mail hazırla</button><button class="btn sm" data-act="open-cus" data-id="' + esc(d.c.id) + '">Aç</button></div></li>';
+        '<button class="btn sm" data-act="mail-for" data-id="' + esc(d.c.id) + '">Mail hazırla</button><button class="btn sm" data-w data-act="todo-edit" data-id="' + esc(d.c.id) + '">Düzenle</button><button class="btn sm" data-w data-act="todo-done" data-id="' + esc(d.c.id) + '">Tamamlandı</button><button class="btn sm" data-act="open-cus" data-id="' + esc(d.c.id) + '">Aç</button></div></li>';
     });
     h += '</ul>';
   }
@@ -484,7 +491,7 @@ function vOzet() {
     h += '<ul class="list">';
     transit.forEach(function (x) {
       h += '<li><div class="what"><b>' + esc(cusName(x.o.customerId)) + '</b> <span class="chip info">' + x.kind + '</span><div class="small muted">' + esc(x.o.product || '') + '</div></div>' +
-        '<div class="acts small muted">' + esc(x.o.carrier || 'Kargo girilmedi') + (x.o.tracking ? ' · <span class="num">' + esc(x.o.tracking) + '</span>' : '') + '</div></li>';
+        '<div class="acts small muted">' + esc(x.o.carrier || 'Kargo girilmedi') + (x.o.tracking ? ' · <span class="num">' + esc(x.o.tracking) + '</span>' : '') + ' <button class="btn sm" data-w data-act="' + (x.kind === 'Numune' ? 'edit-sam' : 'edit-ord') + '" data-id="' + esc(x.o.id) + '">Düzenle</button></div></li>';
     });
     h += '</ul>';
   }
@@ -497,7 +504,7 @@ function vOzet() {
   });
   h += '</div></div>';
   h += '<div class="card"><h3>Komisyon</h3>';
-  if (!curs.length) h += '<p class="muted">Henüz sipariş girilmedi.</p>';
+  if (!curs.length) h += '<p class="muted">Henüz sipariş girilmedi.</p><p style="margin-top:10px"><button class="btn sm" data-w data-act="new-ord">Sipariş ekle</button></p>';
   else {
     h += '<dl class="kv">';
     curs.forEach(function (c) {
@@ -573,7 +580,7 @@ function vKataloglar() {
       h += '<li><div class="what"><b>' + esc(k.title || k.fileName || 'Dosya') + '</b> <span class="chip acc">' + esc(lab(CAT_KINDS, k.kind)[1]) + '</span>' +
         '<div class="small muted">' + (pdf ? 'PDF' : 'Görsel') + ' · ' + esc(fmtSize(k.sizeBytes)) + ' · ' + esc(fmtDate(k.uploadedAt)) + (k.fileName ? ' · ' + esc(k.fileName) : '') + '</div></div>' +
         '<div class="acts">' + (u ? '<button class="btn sm" data-act="open-cat" data-id="' + esc(k.id) + '">Aç</button>' : '<span class="chip bad">Dosya bulunamadı</span>') +
-        '<button class="btn sm danger" data-act="del-cat" data-id="' + esc(k.id) + '">Sil</button></div></li>';
+        '<button class="btn sm" data-w data-act="cat-edit" data-id="' + esc(k.id) + '">Düzenle</button><button class="btn sm danger" data-act="del-cat" data-id="' + esc(k.id) + '">Sil</button></div></li>';
     });
     h += '</ul></div>';
   });
@@ -627,7 +634,7 @@ function vKullanicilar() {
   h += '<div class="tw"><table style="min-width:520px"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Eklenme</th><th></th></tr></thead><tbody>';
   U.forEach(function (u) {
     var self = me && u.user_id === me.id;
-    h += '<tr><td><b>' + esc(u.username) + '</b>' + (self ? ' <span class="chip acc">Siz</span>' : '') + '</td><td>' + esc(lab(ROLES, u.role)[1]) + '</td><td class="num">' + esc(fmtDate(u.created_at)) + '</td>' +
+    h += '<tr><td><b>' + esc(u.username) + '</b>' + (self ? ' <span class="chip acc">Siz</span>' : '') + '</td><td>' + (self ? esc(lab(ROLES, u.role)[1]) : '<select class="inline" data-chg="user-role" data-id="' + esc(u.user_id) + '" aria-label="Yetki">' + opt(ROLES, u.role) + '</select>') + '</td><td class="num">' + esc(fmtDate(u.created_at)) + '</td>' +
       '<td class="r"><div class="row-btns" style="justify-content:flex-end"><button class="btn sm" data-act="user-pw" data-id="' + esc(u.user_id) + '">Şifre değiştir</button>' +
       (self ? '' : '<button class="btn sm danger" data-act="user-del" data-id="' + esc(u.user_id) + '">Sil</button>') + '</div></td></tr>';
   });
@@ -672,30 +679,53 @@ function vSiparisler() {
   return h + '</tbody></table></div>';
 }
 
+function tplOpts() { return MAIL_TYPES.concat(arr('templates').sort(byName).map(function (t) { return ['c:' + t.id, t.name || 'Adsız şablon']; })); }
 function vMail() {
   var c = cus(M.customerId), p = S.profile || {};
-  var h = '<div class="head"><h2>Mail hazırla</h2><div class="tools"><button class="btn" data-act="profile">İmza bilgilerim</button></div></div>';
-  if (!arr('customers').length) return h + '<div class="empty">Mail hazırlamak için önce Müşteriler bölümüne bir firma ekleyin.</div>';
+  var h = '<div class="head"><h2>Mail hazırla</h2><div class="tools"><button class="btn" data-act="profile">İmza bilgilerim</button><button class="btn" data-w data-act="tpl-new">Şablon ekle</button><button class="btn primary" data-w data-act="mlog-new">Mail kaydı ekle</button></div></div>';
   h += '<div class="mail"><div class="card fields">' +
-    '<div><label for="m-cus">Müşteri</label><select id="m-cus" data-m="customerId">' + opt(cusOpts(), M.customerId) + '</select></div>' +
-    '<div><label for="m-sup">Tanıtılacak üretici</label><select id="m-sup" data-m="supplierId">' + opt(supOpts(), M.supplierId) + '</select></div>' +
-    '<div><label for="m-type">Mail türü</label><select id="m-type" data-m="type">' + opt(MAIL_TYPES, M.type) + '</select></div>' +
-    '<div class="row-btns"><button class="btn" data-act="m-template"' + (c ? '' : ' disabled') + '>Şablondan oluştur</button>' +
-    (sample ? '<button class="btn primary" data-act="m-ai"' + (c && !M.busy ? '' : ' disabled') + '>' + (M.busy ? 'Yazılıyor…' : 'Claude ile yaz') + '</button>' : '') + '</div>' +
-    '<p class="small muted">Şablon İngilizce hazırlanır. Metni sağda dilediğiniz gibi düzenleyin; fiyat ve teknik bilgileri göndermeden önce kontrol edin.</p>' +
+    '<div><label for="m-cus">Müşteri</label><div class="with-add"><select id="m-cus" data-m="customerId">' + opt(cusOpts(), M.customerId) + '</select><button class="btn sm" data-w data-act="new-cus-mail">Yeni ekle</button></div></div>' +
+    '<div><label for="m-sup">Tanıtılacak üretici</label><div class="with-add"><select id="m-sup" data-m="supplierId">' + opt(supOpts(), M.supplierId) + '</select><button class="btn sm" data-w data-act="new-sup-mail">Yeni ekle</button></div></div>' +
+    '<div><label for="m-type">Şablon</label><select id="m-type" data-m="type">' + opt(tplOpts(), M.type) + '</select></div>' +
+    '<div class="row-btns"><button class="btn primary" data-act="m-template"' + (c ? '' : ' disabled') + '>Şablondan oluştur</button></div>' +
+    '<p class="small muted">Hazır şablonlar İngilizcedir. Kendi dilinizde veya tarzınızda şablon eklemek için “Şablon ekle”yi kullanın. Fiyat ve teknik bilgileri göndermeden önce kontrol edin.</p>' +
     (!p.name ? '<p class="small"><span class="chip warn">İmza eksik</span> Adınızı ve iletişim bilgilerinizi “İmza bilgilerim”den girin.</p>' : '') +
     '</div><div class="card fields">';
-  if (!c) h += '<p class="muted">Soldan bir müşteri seçin.</p>';
+  if (!c) h += '<p class="muted">Soldan bir müşteri seçin ya da “Yeni ekle” ile müşteri ekleyin.</p>';
   else {
     var mailto = c.email ? 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(M.subject) + '&body=' + encodeURIComponent(M.body) : '';
-    h += '<div class="to-line"><span class="muted">Kime:</span> <b>' + esc(c.contact || c.company) + '</b> ' + esc(c.email ? '<' + c.email + '>' : '(e-posta adresi girilmedi)') + '</div>' +
+    h += '<div class="to-line"><span class="muted">Kime:</span> <b>' + esc(c.contact || c.company) + '</b> ' + esc(c.email ? '<' + c.email + '>' : '(e-posta adresi girilmedi)') + ' <button class="linkbtn" data-w data-act="edit-cus" data-id="' + esc(M.customerId) + '">müşteriyi düzenle</button></div>' +
       '<div><label for="m-subject">Konu</label><input type="text" id="m-subject" data-m="subject" value="' + esc(M.subject) + '"></div>' +
       '<div><label for="m-body">Mesaj</label><textarea id="m-body" data-m="body">' + esc(M.body) + '</textarea></div>' +
       (M.note ? '<p class="small muted" id="m-note">' + esc(M.note) + '</p>' : '') +
       '<div class="row-btns"><button class="btn" data-act="m-copy"' + (M.body ? '' : ' disabled') + '>Metni kopyala</button>' +
       (mailto && M.body ? '<a class="btn" href="' + esc(mailto) + '">Mail uygulamasında aç</a>' : '') +
+      '<button class="btn" data-w data-act="tpl-from-mail"' + (M.body ? '' : ' disabled') + '>Şablon olarak kaydet</button>' +
       '<button class="btn primary" data-act="m-sent"' + (M.body ? '' : ' disabled') + '>Gönderildi olarak işaretle</button></div>' +
-      '<p class="small muted">Panel mail göndermez. Metni kopyalayıp kendi mail hesabınızdan gönderin, sonra “Gönderildi olarak işaretle”ye basın: müşteri aşaması güncellenir ve 5 gün sonrasına takip hatırlatması kurulur.</p>';
+      '<p class="small muted">Panel mail göndermez. Metni kopyalayıp kendi mail hesabınızdan gönderin, sonra “Gönderildi olarak işaretle”ye basın: mail kaydedilir, müşteri aşaması güncellenir ve 5 gün sonrasına takip hatırlatması kurulur.</p>';
+  }
+  h += '</div></div>';
+
+  var mails = arr('mails').sort(function (a, b) { return (b.sentAt || '') + (b.createdAt || '') < (a.sentAt || '') + (a.createdAt || '') ? -1 : 1; });
+  var tpls = arr('templates').sort(byName);
+  h += '<div class="grid2" style="margin-top:16px"><div class="card"><div class="head" style="margin-bottom:12px"><h3>Gönderilen mailler</h3><button class="btn sm" data-w data-act="mlog-new">Mail kaydı ekle</button></div>';
+  if (!mails.length) h += '<p class="muted">Henüz kayıtlı mail yok. Bir maili “Gönderildi olarak işaretle”diğinizde burada listelenir.</p>';
+  else {
+    h += '<ul class="list">';
+    mails.slice(0, 50).forEach(function (m) {
+      h += '<li><div class="what"><b>' + esc(cusName(m.customerId)) + '</b><div class="small muted">' + esc(m.subject || '(konu yok)') + '</div></div>' +
+        '<div class="acts"><span class="chip">' + esc(fmtDate(m.sentAt)) + '</span><button class="btn sm" data-act="mlog-reuse" data-id="' + esc(m.id) + '">Tekrar kullan</button><button class="btn sm" data-w data-act="mlog-edit" data-id="' + esc(m.id) + '">Düzenle</button></div></li>';
+    });
+    h += '</ul>';
+  }
+  h += '</div><div class="card"><div class="head" style="margin-bottom:12px"><h3>Şablonlarım</h3><button class="btn sm" data-w data-act="tpl-new">Şablon ekle</button></div>';
+  if (!tpls.length) h += '<p class="muted">Henüz kendi şablonunuz yok. Sık kullandığınız metni şablon olarak kaydedin; firma ve üretici bilgileri otomatik yerleşir.</p>';
+  else {
+    h += '<ul class="list">';
+    tpls.forEach(function (t) {
+      h += '<li><div class="what"><b>' + esc(t.name || 'Adsız şablon') + '</b><div class="small muted">' + esc(t.subject || '') + '</div></div><div class="acts"><button class="btn sm" data-w data-act="tpl-edit" data-id="' + esc(t.id) + '">Düzenle</button></div></li>';
+    });
+    h += '</ul>';
   }
   return h + '</div></div>';
 }
@@ -705,8 +735,14 @@ function signature() {
   var p = S.profile || {};
   return [p.name || '[Adınız]', p.title, p.company, p.phone, p.email].filter(Boolean).join('\n');
 }
+function fillTpl(t, c, s) {
+  var map = { firma: c.company || '', kisi: c.contact || 'Sir or Madam', ulke: c.country || '', uretici: s.name || '', sehir: s.city || '', deri: s.leatherTypes || '', katalog: https(s.catalogUrl), fiyat: https(s.priceListUrl), imza: signature() };
+  var f = function (x) { return String(x || '').replace(/\{(\w+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; }); };
+  return { subject: f(t.subject), body: f(t.body) };
+}
 function templateMail() {
   var c = cus(M.customerId), s = sup(M.supplierId) || {};
+  if (M.type.indexOf('c:') === 0) { var ct = S.templates[M.type.slice(2)]; if (ct) return fillTpl(ct, c, s); }
   var hi = 'Dear ' + (c.contact || 'Sir or Madam') + ',';
   var who = s.name ? s.name + (s.city ? ', a leather manufacturer based in ' + s.city + ', Türkiye' : ', a leather manufacturer in Türkiye') : 'leather manufacturers in Türkiye';
   var links = [https(s.catalogUrl) ? 'Catalogue: ' + s.catalogUrl : '', https(s.priceListUrl) ? 'Price list: ' + s.priceListUrl : ''].filter(Boolean).join('\n');
@@ -766,8 +802,9 @@ function field(f, v) {
   var id = 'f-' + f.k, val = v[f.k] == null ? (f.def == null ? '' : f.def) : v[f.k], cls = f.full ? ' class="full"' : '';
   var req = f.req ? ' required' : '';
   if (f.type === 'select') return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><select id="' + id + '" name="' + f.k + '"' + req + '>' + opt(f.options, String(val)) + '</select></div>';
-  if (f.type === 'textarea') return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><textarea id="' + id + '" name="' + f.k + '">' + esc(val) + '</textarea></div>';
+  if (f.type === 'textarea') return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><textarea id="' + id + '" name="' + f.k + '"' + (f.tall ? ' style="min-height:220px"' : '') + '>' + esc(val) + '</textarea></div>';
   if (f.type === 'check') return '<div' + cls + '><label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" name="' + f.k + '"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label></div>';
+  if (f.type === 'help') return '<p class="small muted full">' + esc(f.label) + '</p>';
   return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><input type="' + (f.type || 'text') + '" id="' + id + '" name="' + f.k + '" value="' + esc(val) + '"' + req + (f.type === 'number' ? ' step="any" min="0"' : '') + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '></div>';
 }
 var formCtx = null;
@@ -829,19 +866,54 @@ var F_PRO = [
   { k: 'name', label: 'Adınız soyadınız', req: true }, { k: 'title', label: 'Unvan', ph: 'Örn. Export Consultant' },
   { k: 'company', label: 'Firma / marka' }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'email', label: 'E-posta', type: 'email', full: true }];
 
-function editCustomer(id) {
+var F_TPL = [
+  { k: 'name', label: 'Şablon adı', req: true, full: true, ph: 'Örn. İtalyanca ilk tanıtım' }, { k: 'subject', label: 'Konu', full: true },
+  { k: 'body', label: 'Mesaj', type: 'textarea', full: true, tall: true },
+  { k: '_h', type: 'help', label: 'Otomatik dolan alanlar: {firma} {kisi} {ulke} {uretici} {sehir} {deri} {katalog} {fiyat} {imza}' }];
+var F_MLOG = function () { return [
+  { k: 'customerId', label: 'Müşteri', type: 'select', options: cusOpts(), req: true }, { k: 'supplierId', label: 'Üretici', type: 'select', options: supOpts() },
+  { k: 'sentAt', label: 'Gönderim tarihi', type: 'date', def: today() }, { k: 'subject', label: 'Konu', full: true }, { k: 'body', label: 'Mesaj', type: 'textarea', full: true, tall: true }]; };
+var F_TODO = function () { return [
+  { k: 'customerId', label: 'Müşteri', type: 'select', options: cusOpts(), req: true, full: true },
+  { k: 'nextAction', label: 'Yapılacak iş', req: true, full: true, ph: 'Örn. takip maili, telefon görüşmesi' }, { k: 'nextActionAt', label: 'Tarih', type: 'date', req: true, def: today() }]; };
+var F_CAT = function () { return [
+  { k: 'title', label: 'Başlık', req: true, full: true }, { k: 'supplierId', label: 'Üretici firma', type: 'select', options: supOpts() }, { k: 'kind', label: 'Tür', type: 'select', options: CAT_KINDS, def: 'katalog' }]; };
+function editTemplate(id, preset) {
+  var cur = id ? S.templates[id] : null;
+  openForm(cur ? 'Şablonu düzenle' : 'Şablon ekle', F_TPL, cur || preset || {}, function (v) {
+    delete v._h; var nid = id || newId(); save('templates', nid, Object.assign({}, cur || { createdAt: today() }, v)); M.type = 'c:' + nid;
+  }, cur ? function () { if (M.type === 'c:' + id) M.type = 'intro'; remove('templates', id); } : null);
+}
+function editMailLog(id) {
+  var cur = id ? S.mails[id] : null;
+  openForm(cur ? 'Mail kaydını düzenle' : 'Mail kaydı ekle', F_MLOG(), cur || { customerId: M.customerId, supplierId: M.supplierId }, function (v) {
+    save('mails', id || newId(), Object.assign({}, cur || { createdAt: new Date().toISOString() }, v));
+    if (!cur) patchCustomer(v.customerId, function (c) { logTo(c, 'mail', 'Mail gönderildi: ' + (v.subject || '(konu yok)')); if ((c.stage || 'hedef') === 'hedef') c.stage = 'mail'; c.lastContactAt = v.sentAt || today(); });
+  }, cur ? function () { remove('mails', id); } : null);
+}
+function editTodo(id) {
+  var c = id ? cus(id) : null;
+  openForm(c ? 'Hatırlatmayı düzenle' : 'Hatırlatma ekle', F_TODO(), c ? { customerId: id, nextAction: c.nextAction || '', nextActionAt: c.nextActionAt || today() } : {}, function (v) {
+    patchCustomer(v.customerId, function (x) { x.nextAction = v.nextAction; x.nextActionAt = v.nextActionAt; });
+  }, c && c.nextActionAt ? function () { patchCustomer(id, function (x) { x.nextAction = ''; x.nextActionAt = ''; }); } : null);
+}
+function editCatalog(id) {
+  var cur = S.catalogs[id]; if (!cur) return;
+  openForm('Dosya bilgilerini düzenle', F_CAT(), cur, function (v) { save('catalogs', id, Object.assign({}, cur, v)); });
+}
+function editCustomer(id, after) {
   var cur = id ? cus(id) : null;
   openForm(cur ? 'Müşteriyi düzenle' : 'Müşteri ekle', F_CUS(), cur || {}, function (v) {
     var c = Object.assign({}, cur || { createdAt: today(), history: [] }, v);
     if (cur && cur.stage !== v.stage) logTo(c, 'asama', 'Aşama: ' + stage(v.stage).t);
     if (!cur) logTo(c, 'not', 'Müşteri eklendi');
-    save('customers', id || newId('customers'), c);
-  }, cur ? function () { remove('customers', id); } : null);
+    var nid = id || newId(); save('customers', nid, c); if (after) after(nid);
+  }, cur ? function () { if (M.customerId === id) M.customerId = ''; remove('customers', id); } : null);
 }
-function editSupplier(id) {
+function editSupplier(id, after) {
   var cur = id ? sup(id) : null;
   openForm(cur ? 'Üreticiyi düzenle' : 'Üretici ekle', F_SUP, cur || {}, function (v) {
-    save('suppliers', id || newId('suppliers'), Object.assign({}, cur || { createdAt: today() }, v));
+    var nid = id || newId(); save('suppliers', nid, Object.assign({}, cur || { createdAt: today() }, v)); if (after) after(nid);
   }, cur ? function () { remove('suppliers', id); } : null);
 }
 function editSample(id, preset) {
@@ -871,7 +943,7 @@ function editOrder(id, preset) {
 function openCustomer(id) {
   var c = cus(id); if (!c) return;
   formCtx = null;
-  var web = https(c.website), hist = (c.history || []).slice().reverse();
+  var web = https(c.website), hist = (c.history || []).map(function (x, i) { return { at: x.at, text: x.text, i: i }; }).reverse();
   var sams = arr('samples').filter(function (s) { return s.customerId === id; }), ords = arr('orders').filter(function (o) { return o.customerId === id; });
   var h = '<div class="dlg-h"><div><h3>' + esc(c.company) + '</h3><div class="small muted">' + esc([c.country, c.contact].filter(Boolean).join(' · ')) + '</div></div><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div><div class="dlg-b">' +
     '<div><label for="d-stage">Aşama</label><select id="d-stage" data-chg="cus-stage" data-id="' + esc(id) + '">' + opt(STAGES.map(function (s) { return [s.k, s.t]; }), c.stage || 'hedef') + '</select></div>' +
@@ -884,7 +956,7 @@ function openCustomer(id) {
     (c.notes ? '<p class="small">' + esc(c.notes) + '</p>' : '') +
     '<div class="row-btns"><button class="btn sm primary" data-act="mail-for" data-id="' + esc(id) + '">Mail hazırla</button><button class="btn sm" data-act="sam-for" data-id="' + esc(id) + '">Numune ekle</button><button class="btn sm" data-act="ord-for" data-id="' + esc(id) + '">Sipariş ekle</button><button class="btn sm" data-act="edit-cus" data-id="' + esc(id) + '">Düzenle</button></div>' +
     '<div><label for="d-note">Not veya görüşme kaydı ekle</label><div style="display:flex;gap:8px"><input type="text" id="d-note" placeholder="Örn. telefonda görüştük, numune istedi"><button class="btn" data-act="add-note" data-id="' + esc(id) + '">Ekle</button></div></div>' +
-    '<div><h3 style="margin-bottom:8px">Geçmiş</h3>' + (hist.length ? '<ul class="hist">' + hist.map(function (x) { return '<li><time>' + esc(fmtDate(x.at)) + '</time><span>' + esc(x.text) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Henüz kayıt yok.</p>') + '</div></div>';
+    '<div><h3 style="margin-bottom:8px">Geçmiş</h3>' + (hist.length ? '<ul class="hist">' + hist.map(function (x) { return '<li><time>' + esc(fmtDate(x.at)) + '</time><span>' + esc(x.text) + '</span><span class="mini" data-w><button class="linkbtn" data-act="hist-edit" data-id="' + esc(id) + '" data-i="' + x.i + '">düzenle</button><button class="linkbtn" data-act="hist-del" data-id="' + esc(id) + '" data-i="' + x.i + '">sil</button></span></li>'; }).join('') + '</ul>' : '<p class="muted small">Henüz kayıt yok.</p>') + '</div></div>';
   dlg.innerHTML = h;
   if (!dlg.open) dlg.showModal();
 }
@@ -897,6 +969,28 @@ document.addEventListener('click', function (e) {
   if (act === 'new-cus') return editCustomer();
   if (act === 'edit-cus') return editCustomer(id);
   if (act === 'open-cus') return openCustomer(id);
+  if (act === 'new-cus-mail') return editCustomer(null, function (nid) { M.customerId = nid; M.subject = ''; M.body = ''; M.note = ''; });
+  if (act === 'new-sup-mail') return editSupplier(null, function (nid) { M.supplierId = nid; });
+  if (act === 'tpl-new') return editTemplate();
+  if (act === 'tpl-edit') return editTemplate(id);
+  if (act === 'tpl-from-mail') return editTemplate(null, { subject: M.subject, body: M.body });
+  if (act === 'mlog-new') return editMailLog();
+  if (act === 'mlog-edit') return editMailLog(id);
+  if (act === 'mlog-reuse') { var ml = S.mails[id]; if (!ml) return; M.customerId = cus(ml.customerId) ? ml.customerId : M.customerId; M.supplierId = ml.supplierId || M.supplierId; M.subject = ml.subject || ''; M.body = ml.body || ''; M.note = 'Önceki mail yüklendi, düzenleyip tekrar kullanabilirsiniz.'; pending = false; render(); window.scrollTo(0, 0); return; }
+  if (act === 'todo-new') return editTodo();
+  if (act === 'todo-edit') return editTodo(id);
+  if (act === 'todo-done') return patchCustomer(id, function (c) { logTo(c, 'not', 'Tamamlandı: ' + (c.nextAction || 'takip')); c.nextAction = ''; c.nextActionAt = ''; c.lastContactAt = today(); });
+  if (act === 'cat-edit') return editCatalog(id);
+  if (act === 'hist-del' || act === 'hist-edit') {
+    var hi = Number(b.getAttribute('data-i')), hc = cus(id); if (!hc || !(hc.history || [])[hi]) return;
+    if (act === 'hist-del') {
+      if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'emin misiniz?'; return; }
+      return patchCustomer(id, function (c) { c.history.splice(hi, 1); }).then(function () { setTimeout(function () { openCustomer(id); }, 60); });
+    }
+    return openForm('Kaydı düzenle', [{ k: 'text', label: 'Kayıt', req: true, full: true }], { text: hc.history[hi].text }, function (v) {
+      patchCustomer(id, function (c) { if (c.history[hi]) c.history[hi].text = v.text; }).then(function () { setTimeout(function () { openCustomer(id); }, 60); });
+    });
+  }
   if (act === 'logout') { return sb.auth.signOut().then(function () { location.reload(); }, function () { location.reload(); }); }
   if (act === 'pw-change' || act === 'user-pw') {
     var uid = act === 'pw-change' ? me.id : id;
@@ -966,6 +1060,7 @@ document.addEventListener('click', function (e) {
   }
   if (act === 'm-sent') {
     var cid = M.customerId, subj = M.subject || lab(MAIL_TYPES, M.type)[1];
+    save('mails', newId(), { customerId: cid, supplierId: M.supplierId, subject: M.subject, body: M.body, sentAt: today(), createdAt: new Date().toISOString() });
     return patchCustomer(cid, function (c) {
       logTo(c, 'mail', 'Mail gönderildi: ' + subj);
       if ((c.stage || 'hedef') === 'hedef') c.stage = 'mail';
@@ -981,6 +1076,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) {
   var el = e.target, k = el.getAttribute && el.getAttribute('data-chg'), id = el.getAttribute && el.getAttribute('data-id');
+  if (k === 'user-role') { el.blur(); sb.rpc('panel_set_role', { p_user_id: id, p_role: el.value }).then(function (r) { uNote = rpcMsg(r); loadUsers(); }); return; }
   if (k === 'kat-filter') { kf = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'sam-status') { el.blur(); var s = S.samples[id]; if (s) save('samples', id, Object.assign({}, s, { status: el.value })); return; }
   if (k === 'ord-status') { el.blur(); var o = S.orders[id]; if (o) save('orders', id, Object.assign({}, o, { status: el.value })); return; }
