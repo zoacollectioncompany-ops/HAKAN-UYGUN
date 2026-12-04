@@ -158,10 +158,60 @@ dialog::backdrop { background: rgba(10, 16, 13, .5); }
 .check input { width: 16px; height: 16px; }
 
 /* Login + session */
-.login { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
-.login-card { width: min(380px, 100%); display: grid; gap: 14px; padding: 26px; }
-.login-card h1 { font-size: 24px; }
-.login-card .btn { min-height: 42px; }
+.login, .boot { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px 16px; overflow: auto;
+  background: radial-gradient(120% 90% at 50% 0%, var(--accent-soft) 0%, var(--bg) 58%); transition: opacity .35s ease; }
+.login.leaving, .boot.leaving { opacity: 0; pointer-events: none; }
+.login.leaving .login-card { transform: translateY(-14px) scale(.98); opacity: 0; }
+.login-card { width: min(390px, 100%); display: grid; gap: 14px; padding: 30px 28px 26px; border-top: 3px solid var(--accent); box-shadow: 0 18px 50px -24px rgba(16, 40, 30, .45);
+  animation: pop .55s cubic-bezier(.2, .7, .2, 1) both; transition: transform .35s cubic-bezier(.2, .7, .2, 1), opacity .3s ease; }
+.login-card > * { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.login-card > *:nth-child(2) { animation-delay: .08s; } .login-card > *:nth-child(3) { animation-delay: .14s; }
+.login-card > *:nth-child(4) { animation-delay: .18s; } .login-card > *:nth-child(5) { animation-delay: .22s; }
+.login-card h1 { font-size: 26px; }
+.login-card .btn { min-height: 44px; }
+.login-card.shake { animation: shake .4s; }
+.brand-mark { width: 38px; height: 38px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--display); font-weight: 600; font-size: 17px; margin-bottom: 14px; }
+.boot .brand-mark { width: 48px; height: 48px; font-size: 21px; margin: 0; animation: breathe 1.2s ease-in-out infinite; }
+.spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.9); opacity: .7; } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.6); opacity: .5; } }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+
+/* Panel entrance and view changes */
+#app.entering .top { animation: drop .5s cubic-bezier(.2, .7, .2, 1) both; }
+.view-in > * { animation: rise .45s cubic-bezier(.2, .7, .2, 1) both; }
+.view-in > *:nth-child(2) { animation-delay: .06s; } .view-in > *:nth-child(3) { animation-delay: .12s; } .view-in > *:nth-child(n+4) { animation-delay: .18s; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li) { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 90ms); }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(2) { --i: 1; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(3) { --i: 2; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(4) { --i: 3; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(5) { --i: 4; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(6) { --i: 5; }
+.view-in :is(.tile, .col, .sup, .stack > .card, tbody tr, .list li):nth-child(n+7) { --i: 6; }
+.view-in .funnel .bar { transform-origin: left center; animation: grow .8s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--b, 0) * 60ms + 250ms); }
+.view-in .funnel .row:nth-child(2) .bar { --b: 1; } .view-in .funnel .row:nth-child(3) .bar { --b: 2; } .view-in .funnel .row:nth-child(4) .bar { --b: 3; }
+.view-in .funnel .row:nth-child(5) .bar { --b: 4; } .view-in .funnel .row:nth-child(6) .bar { --b: 5; } .view-in .funnel .row:nth-child(7) .bar { --b: 6; }
+dialog[open] { animation: pop .24s cubic-bezier(.2, .7, .2, 1); }
+dialog[open]::backdrop { animation: fade .24s ease; }
+.btn { transition: background .15s, border-color .15s, color .15s, filter .15s, transform .08s; }
+.btn:active:not([disabled]) { transform: scale(.97); }
+.tabs a { transition: color .15s, border-color .25s; }
+.cus { transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.cus:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgba(16, 40, 30, .5); }
+.sup, .tile { transition: border-color .2s ease, transform .2s ease; }
+.sup:hover { border-color: var(--accent); }
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: var(--bg); }
+.status.saving i { background: var(--warn); animation: pulse .9s ease-in-out infinite; }
+input, select, textarea { transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 body.ro [data-act^="new-"], body.ro [data-act^="edit-"], body.ro [data-act="up-open"], body.ro [data-act="del-cat"], body.ro [data-act="sam-for"],
 body.ro [data-act="ord-for"], body.ro [data-act="add-note"], body.ro [data-act="m-sent"], body.ro [data-act="wipe-examples"], body.ro [data-act="profile"], body.ro #d-note { display: none; }
@@ -188,9 +238,10 @@ body.ro [data-chg]:not([data-chg="kat-filter"]) { pointer-events: none; }
 </style>
 </head>
 <body>
+<div id="boot" class="boot" aria-hidden="true"><div class="brand-mark">Dİ</div></div>
 <section id="login" class="login" hidden>
   <form id="login-form" class="card login-card" novalidate>
-    <div><h1>Deri İhracat Paneli</h1><p class="muted">Devam etmek için giriş yapın.</p></div>
+    <div><div class="brand-mark" aria-hidden="true">Dİ</div><h1>Deri İhracat Paneli</h1><p class="muted">Devam etmek için giriş yapın.</p></div>
     <div><label for="lg-user">Kullanıcı adı</label><input type="text" id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div><label for="lg-pass">Şifre</label><input type="password" id="lg-pass" autocomplete="current-password"></div>
     <p class="small" id="lg-msg" style="color:var(--bad)" aria-live="polite"></p>
@@ -251,7 +302,7 @@ var kf = '', upNote = '';                     // catalog filter, upload message
 var view = document.getElementById('view'), dlg = document.getElementById('dlg');
 var q = '';                                   // customer search
 var M = { customerId: '', supplierId: '', type: 'intro', lang: 'en', subject: '', body: '', busy: false, note: '' };
-var pending = false, raf = 0;
+var pending = false, raf = 0, lastTab = null;
 
 /* ---------- Helpers ---------- */
 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -286,7 +337,7 @@ function fail() {
   setStatus('err', m); document.getElementById('status').title = m; loadAll();
 }
 function done(p) {
-  writes++; setStatus('', 'Kaydediliyor');
+  writes++; setStatus('saving', 'Kaydediliyor');
   return p.then(function (r) { writes--; if (r && r.error) fail(); else setStatus('ok', 'Kaydedildi'); }, function () { writes--; fail(); });
 }
 function save(col, id, data) {
@@ -351,7 +402,21 @@ function render() {
   var oz = document.querySelector('#tabs a[href="#ozet"]');
   oz.innerHTML = 'Özet' + (due ? '<span class="cnt">' + due + '</span>' : '');
   if (!ready) { view.innerHTML = '<p class="muted">Veriler yükleniyor…</p>'; return; }
+  var fresh = t !== lastTab; lastTab = t;
   view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, kullanicilar: vKullanicilar })[t]();
+  if (fresh) playIn();
+}
+var inTimer = 0;
+function playIn() {
+  view.classList.remove('view-in'); void view.offsetWidth; view.classList.add('view-in');
+  clearTimeout(inTimer); inTimer = setTimeout(function () { view.classList.remove('view-in'); }, 1400);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  view.querySelectorAll('.tile b').forEach(function (el) {
+    var txt = el.textContent; if (!/^\d+$/.test(txt)) return;
+    var n = Number(txt), t0 = performance.now();
+    if (n < 2) return;
+    (function step(now) { var k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? Math.round(n * e) : txt; if (k < 1 && el.isConnected) requestAnimationFrame(step); })(t0);
+  });
 }
 view.addEventListener('focusout', function () { if (pending) setTimeout(schedule, 0); });
 window.addEventListener('hashchange', function () { if (!me) return; if (tab() === 'kullanicilar') loadUsers(); pending = false; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); window.scrollTo(0, 0); });
@@ -937,7 +1002,9 @@ document.addEventListener('input', function (e) {
 
 /* ---------- Start ---------- */
 var elLogin = document.getElementById('login'), elApp = document.getElementById('app');
-function showLogin(msg) { me = null; elApp.hidden = true; elLogin.hidden = false; document.getElementById('lg-msg').textContent = msg || ''; document.getElementById('lg-go').disabled = false; }
+var elBoot = document.getElementById('boot');
+function hideBoot() { if (elBoot.hidden) return; elBoot.classList.add('leaving'); setTimeout(function () { elBoot.hidden = true; }, 360); }
+function showLogin(msg) { me = null; hideBoot(); elApp.hidden = true; elLogin.classList.remove('leaving'); elLogin.hidden = false; document.getElementById('lg-go').textContent = 'Giriş yap'; document.getElementById('lg-msg').textContent = msg || ''; document.getElementById('lg-go').disabled = false; }
 function enter(session) {
   me = session.user;
   return sb.from('panel_users').select('username,role').eq('user_id', me.id).maybeSingle().then(function (r) {
@@ -946,7 +1013,10 @@ function enter(session) {
     document.body.classList.toggle('ro', !canWrite);
     document.getElementById('who-name').textContent = r.data.username;
     document.getElementById('tab-users').hidden = role !== 'admin';
-    elLogin.hidden = true; elApp.hidden = false; document.getElementById('lg-pass').value = '';
+    hideBoot(); lastTab = null;
+    elApp.hidden = false; elApp.classList.add('entering'); setTimeout(function () { elApp.classList.remove('entering'); }, 700);
+    if (!elLogin.hidden) { elLogin.classList.add('leaving'); setTimeout(function () { elLogin.hidden = true; elLogin.classList.remove('leaving'); }, 380); }
+    document.getElementById('lg-pass').value = '';
     render(); if (tab() === 'kullanicilar') loadUsers();
     return loadAll();
   });
@@ -955,11 +1025,13 @@ document.getElementById('login-form').addEventListener('submit', function (e) {
   e.preventDefault();
   var u = document.getElementById('lg-user').value.trim().toLowerCase(), p = document.getElementById('lg-pass').value, msg = document.getElementById('lg-msg'), go = document.getElementById('lg-go');
   if (!u || !p) { msg.textContent = 'Kullanıcı adınızı ve şifrenizi yazın.'; return; }
-  go.disabled = true; msg.textContent = '';
+  go.disabled = true; msg.textContent = ''; go.innerHTML = '<span class="spin"></span> Giriş yapılıyor';
+  var card = document.getElementById('login-form');
+  function bad(t) { go.disabled = false; go.textContent = 'Giriş yap'; msg.textContent = t; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
   sb.auth.signInWithPassword({ email: u.indexOf('@') >= 0 ? u : u + MAIL_DOMAIN, password: p }).then(function (r) {
-    if (r.error || !r.data || !r.data.session) { go.disabled = false; msg.textContent = /invalid/i.test(String(r.error && r.error.message)) ? 'Kullanıcı adı veya şifre hatalı.' : 'Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'; return; }
+    if (r.error || !r.data || !r.data.session) { bad(/invalid/i.test(String(r.error && r.error.message)) ? 'Kullanıcı adı veya şifre hatalı.' : 'Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'); return; }
     enter(r.data.session);
-  }, function () { go.disabled = false; msg.textContent = 'Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'; });
+  }, function () { bad('Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'); });
 });
 sb.auth.getSession().then(function (r) { var ses = r && r.data && r.data.session; if (ses) enter(ses); else showLogin(''); }, function () { showLogin(''); });
 setInterval(refresh, 90000);
