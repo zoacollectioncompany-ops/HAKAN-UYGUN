@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deri İhracat Paneli</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Plan: a working ledger for a leather export broker. Calm paper surface, bottle-green accent,
+   stage colors carry the pipeline. Sticky tab bar, one view at a time, dialogs for entry. */
+:root {
+  --bg: #F3F4F1; --panel: #FFFFFF; --ink: #18201C; --muted: #5F6B64; --line: #DADFD8;
+  --accent: #1E5B45; --accent-ink: #FFFFFF; --accent-soft: #E3EFE9;
+  --warn: #9A5B00; --warn-soft: #FBEFD9; --bad: #B3261E; --bad-soft: #FBE4E2;
+  --good: #1B6E3F; --good-soft: #E0F2E7; --info: #2B5F9E; --info-soft: #E3ECF8;
+  --body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --bg: #111614; --panel: #1A211E; --ink: #E8EDE9; --muted: #9BA8A0; --line: #2C3631;
+  --accent: #6FC3A0; --accent-ink: #0E1512; --accent-soft: #1F342B;
+  --warn: #E8B45A; --warn-soft: #3A2E14; --bad: #F08A80; --bad-soft: #3B1D1A;
+  --good: #7FD19E; --good-soft: #17301F; --info: #8FB8EE; --info-soft: #1A2A40; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #111614; --panel: #1A211E; --ink: #E8EDE9; --muted: #9BA8A0; --line: #2C3631;
+  --accent: #6FC3A0; --accent-ink: #0E1512; --accent-soft: #1F342B;
+  --warn: #E8B45A; --warn-soft: #3A2E14; --bad: #F08A80; --bad-soft: #3B1D1A;
+  --good: #7FD19E; --good-soft: #17301F; --info: #8FB8EE; --info-soft: #1A2A40; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html, body { height: 100%; }
+body { font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; line-height: 1.2; }
+h2 { font-size: 22px; }
+h3 { font-size: 16px; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+/* Top bar */
+.top { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1280px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 16px; min-height: 54px; }
+.app-name { font-family: var(--display); font-weight: 600; font-size: 18px; white-space: nowrap; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { padding: 16px 12px 13px; text-decoration: none; color: var(--muted); font-weight: 500; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs .cnt { margin-left: 6px; font-size: 12px; padding: 1px 6px; border-radius: 9px; background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.status { font-size: 12px; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status.ok i { background: var(--good); } .status.err i { background: var(--bad); } .status.local i { background: var(--warn); }
+
+main { max-width: 1280px; margin: 0 auto; padding: 22px 16px 64px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.head .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--bad); }
+.btn.sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.btn[disabled] { opacity: .55; cursor: default; }
+input[type="text"], input[type="password"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+  width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+select.inline { width: auto; min-height: 30px; padding: 3px 8px; font-size: 13px; }
+label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--line); color: var(--ink); white-space: nowrap; }
+.chip.info { background: var(--info-soft); color: var(--info); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.good { background: var(--good-soft); color: var(--good); } .chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.acc { background: var(--accent-soft); color: var(--accent); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
+.notice { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); margin-bottom: 16px; font-size: 14px; }
+
+/* Summary */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile b { display: block; font-family: var(--display); font-size: 30px; line-height: 1.1; }
+.tile span { color: var(--muted); font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.stack { display: grid; gap: 16px; }
+.card > h3 { margin-bottom: 12px; }
+.funnel { display: grid; gap: 8px; }
+.funnel .row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 28px; gap: 10px; align-items: center; font-size: 14px; }
+.funnel .bar { height: 14px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+.funnel .track { background: var(--bg); border-radius: 3px; }
+.list { list-style: none; padding: 0; display: grid; }
+.list li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.list li:first-child { border-top: 0; padding-top: 0; }
+.list .what { min-width: 0; flex: 1 1 220px; }
+.list .what b { font-weight: 600; }
+.list .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { text-align: right; }
+
+/* Board */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.col-h { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 10px; font-weight: 600; font-size: 14px; }
+.col-h .n { color: var(--muted); font-weight: 500; }
+.col.s-hedef { border-top: 3px solid var(--muted); } .col.s-mail { border-top: 3px solid var(--info); }
+.col.s-donus { border-top: 3px solid var(--warn); } .col.s-gorusme { border-top: 3px solid var(--accent); }
+.col.s-numune { border-top: 3px solid var(--info); } .col.s-siparis { border-top: 3px solid var(--good); } .col.s-kayip { border-top: 3px solid var(--bad); }
+.cards { display: grid; gap: 8px; }
+.cus { width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; cursor: pointer; display: grid; gap: 4px; }
+.cus:hover { border-color: var(--accent); }
+.cus b { font-weight: 600; overflow-wrap: anywhere; }
+.cus .meta { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.col-empty { font-size: 13px; color: var(--muted); padding: 8px 4px; }
+
+/* Suppliers */
+.sups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.sup h3 { margin-bottom: 2px; overflow-wrap: anywhere; }
+.sup .links { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.sup .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+
+/* Tables */
+.tw { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+td .sub { display: block; font-size: 12px; color: var(--muted); }
+
+/* Mail */
+.mail { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fields { display: grid; gap: 12px; }
+.mail textarea { min-height: 380px; }
+.to-line { font-size: 14px; padding: 8px 10px; background: var(--bg); border-radius: 6px; overflow-wrap: anywhere; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Dialog */
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
+dialog::backdrop { background: rgba(10, 16, 13, .5); }
+.dlg-h { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.dlg-b { padding: 16px 18px; display: grid; gap: 14px; }
+.dlg-f { display: flex; justify-content: space-between; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--panel); flex-wrap: wrap; }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fgrid .full { grid-column: 1 / -1; }
+.x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 6px; }
+.hist { list-style: none; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.hist li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; }
+.hist time { color: var(--muted); font-size: 13px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); font-weight: 400; margin: 0; }
+.check input { width: 16px; height: 16px; }
+
+/* Login + session */
+.login { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+.login-card { width: min(380px, 100%); display: grid; gap: 14px; padding: 26px; }
+.login-card h1 { font-size: 24px; }
+.login-card .btn { min-height: 42px; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+body.ro [data-act^="new-"], body.ro [data-act^="edit-"], body.ro [data-act="up-open"], body.ro [data-act="del-cat"], body.ro [data-act="sam-for"],
+body.ro [data-act="ord-for"], body.ro [data-act="add-note"], body.ro [data-act="m-sent"], body.ro [data-act="wipe-examples"], body.ro [data-act="profile"], body.ro #d-note { display: none; }
+body.ro [data-chg]:not([data-chg="kat-filter"]) { pointer-events: none; }
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid2, .mail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .status span { display: none; }
+  .top-in { flex-wrap: wrap; gap: 0 12px; }
+  .app-name { order: 1; flex: 1; padding-top: 10px; }
+  .status { order: 2; padding-top: 10px; }
+  .who { order: 2; padding-top: 10px; }
+  .who #who-name { display: none; }
+  .tabs { order: 3; flex-basis: 100%; }
+  .tabs a { padding: 10px 10px 9px; }
+  .fgrid { grid-template-columns: 1fr; }
+  .board { grid-auto-columns: 78vw; }
+  .funnel .row { grid-template-columns: 104px minmax(0, 1fr) 24px; }
+  .mail textarea { min-height: 300px; }
+}
+</style>
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" novalidate>
+    <div><h1>Deri İhracat Paneli</h1><p class="muted">Devam etmek için giriş yapın.</p></div>
+    <div><label for="lg-user">Kullanıcı adı</label><input type="text" id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <div><label for="lg-pass">Şifre</label><input type="password" id="lg-pass" autocomplete="current-password"></div>
+    <p class="small" id="lg-msg" style="color:var(--bad)" aria-live="polite"></p>
+    <button class="btn primary" type="submit" id="lg-go">Giriş yap</button>
+  </form>
+</section>
+<div id="app" hidden>
+<header class="top">
+  <div class="top-in">
+    <div class="app-name">Deri İhracat Paneli</div>
+    <nav class="tabs" id="tabs" aria-label="Bölümler">
+      <a href="#ozet">Özet</a>
+      <a href="#musteriler">Müşteriler</a>
+      <a href="#ureticiler">Üreticiler</a>
+      <a href="#kataloglar">Kataloglar</a>
+      <a href="#mail">Mail hazırla</a>
+      <a href="#numuneler">Numuneler</a>
+      <a href="#siparisler">Siparişler</a>
+      <a href="#kullanicilar" id="tab-users" hidden>Kullanıcılar</a>
+    </nav>
+    <div class="status" id="status" title=""><i></i><span>Bağlanıyor</span></div>
+    <div class="who"><span id="who-name"></span><button class="btn sm" data-act="pw-change">Şifre</button><button class="btn sm" data-act="logout">Çıkış</button></div>
+  </div>
+</header>
+<main id="view"><p class="muted">Veriler yükleniyor…</p></main>
+</div>
+<dialog id="dlg"></dialog>
+<script src="supabase.js"></script>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------- Constants ---------- */
+var STAGES = [
+  { k: 'hedef', t: 'Hedef', c: '' }, { k: 'mail', t: 'Mail gönderildi', c: 'info' }, { k: 'donus', t: 'Dönüş alındı', c: 'warn' },
+  { k: 'gorusme', t: 'Görüşme', c: 'acc' }, { k: 'numune', t: 'Numune', c: 'info' }, { k: 'siparis', t: 'Sipariş', c: 'good' },
+  { k: 'kayip', t: 'Olumsuz', c: 'bad' }
+];
+var SAMPLE_ST = [['hazir', 'Hazırlanıyor', ''], ['yolda', 'Yolda', 'info'], ['ulasti', 'Ulaştı', 'warn'], ['begenildi', 'Beğenildi', 'good'], ['red', 'Beğenilmedi', 'bad']];
+var ORDER_ST = [['onay', 'Onaylandı', ''], ['uretim', 'Üretimde', 'warn'], ['kargo', 'Kargoda', 'info'], ['teslim', 'Teslim edildi', 'acc'], ['kapandi', 'Tamamlandı', 'good']];
+var CURR = ['EUR', 'USD', 'GBP', 'TRY'];
+var MAIL_TYPES = [['intro', 'İlk tanıtım'], ['followup', 'Takip (cevap gelmedi)'], ['sample', 'Numune sonrası'], ['offer', 'Fiyat teklifi']];
+var LANGS = [['en', 'İngilizce', 'English'], ['de', 'Almanca', 'German'], ['it', 'İtalyanca', 'Italian'], ['fr', 'Fransızca', 'French'], ['es', 'İspanyolca', 'Spanish'], ['tr', 'Türkçe', 'Turkish']];
+var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs'];
+var CAT_KINDS = [['katalog', 'Katalog'], ['fiyat', 'Fiyat listesi'], ['foto', 'Deri fotoğrafı'], ['diger', 'Diğer']];
+var FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+var TABS = ['ozet', 'musteriler', 'ureticiler', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'kullanicilar'];
+var ROLES = [['editor', 'Düzenleyebilir'], ['viewer', 'Sadece görüntüler'], ['admin', 'Yönetici']];
+var SB_URL = 'https://jtztmzjgozehapbgjzbq.supabase.co', SB_KEY = 'sb_publishable_HM3UjybqItOJf2LtdXKcIA_Iyh5T_te', MAIL_DOMAIN = '@deripanel.local';
+
+/* ---------- State ---------- */
+var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, profile: {} };
+var loaded = {}, ready = false, db = null, sample = null, assets = null;
+var sb = window.supabase.createClient(SB_URL, SB_KEY);
+var me = null, role = null, canWrite = false, U = [], uNote = '', writes = 0;
+var kf = '', upNote = '';                     // catalog filter, upload message
+var view = document.getElementById('view'), dlg = document.getElementById('dlg');
+var q = '';                                   // customer search
+var M = { customerId: '', supplierId: '', type: 'intro', lang: 'en', subject: '', body: '', busy: false, note: '' };
+var pending = false, raf = 0;
+
+/* ---------- Helpers ---------- */
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function today() { return iso(new Date()); }
+function addDays(s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+function daysSince(s) { if (!s) return null; return Math.round((new Date(today() + 'T12:00:00') - new Date(s.slice(0, 10) + 'T12:00:00')) / 864e5); }
+function fmtDate(s) { if (!s) return ''; var d = new Date(s.slice(0, 10) + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function money(n, cur) { n = Number(n) || 0; try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: 0 }).format(n); } catch (e) { return n + ' ' + (cur || ''); } }
+function opt(list, val) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
+function stage(k) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].k === k) return STAGES[i]; return STAGES[0]; }
+function lab(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i]; return list[0]; }
+function arr(col) { return Object.keys(S[col]).map(function (id) { var o = Object.assign({}, S[col][id]); o.id = id; return o; }); }
+function byName(a, b) { return String(a.name || a.company || '').localeCompare(String(b.name || b.company || ''), 'tr'); }
+function sup(id) { return S.suppliers[id] || null; }
+function cus(id) { return S.customers[id] || null; }
+function supName(id) { var s = sup(id); return s ? s.name : ''; }
+function cusName(id) { var c = cus(id); return c ? c.company : '(silinmiş müşteri)'; }
+function fmtSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function blobUrl(id) { return /^[A-Za-z0-9_-]{8,64}$/.test(String(id || '')) ? '/_blob/' + id : ''; }
+function https(u) { return typeof u === 'string' && /^https:\/\//i.test(u) ? u : ''; }
+function supOpts(val) { return [['', 'Seçilmedi']].concat(arr('suppliers').sort(byName).map(function (s) { return [s.id, s.name]; })); }
+function cusOpts() { return [['', 'Seçin']].concat(arr('customers').sort(byName).map(function (c) { return [c.id, c.company + (c.country ? ' (' + c.country + ')' : '')]; })); }
+
+/* ---------- Storage ---------- */
+function setStatus(k, t) { var el = document.getElementById('status'); el.className = 'status ' + k; el.lastElementChild.textContent = t; }
+function clean(o) { var r = {}; Object.keys(o).forEach(function (k) { if (k !== 'id' && o[k] !== undefined) r[k] = o[k]; }); return r; }
+function newId() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function fail() {
+  var m = canWrite ? 'Kaydedilemedi, bağlantıyı kontrol edip tekrar deneyin.' : 'Görüntüleme yetkiniz var, değişiklik yapamazsınız.';
+  setStatus('err', m); document.getElementById('status').title = m; loadAll();
+}
+function done(p) {
+  writes++; setStatus('', 'Kaydediliyor');
+  return p.then(function (r) { writes--; if (r && r.error) fail(); else setStatus('ok', 'Kaydedildi'); }, function () { writes--; fail(); });
+}
+function save(col, id, data) {
+  data = clean(data); S[col][id] = data; schedule();
+  return done(sb.from('docs').upsert({ col: col, id: id, data: data, updated_at: new Date().toISOString() }));
+}
+function remove(col, id) {
+  delete S[col][id]; schedule();
+  return done(sb.from('docs').delete().eq('col', col).eq('id', id));
+}
+function saveProfile(p) {
+  p = clean(p); S.profile = p; schedule();
+  return done(sb.from('docs').upsert({ col: 'profile', id: me.id, data: p, updated_at: new Date().toISOString() }));
+}
+function logTo(c, type, text) {
+  var h = (c.history || []).slice(-99); h.push({ at: new Date().toISOString(), type: type, text: text }); c.history = h; return c;
+}
+function patchCustomer(id, fn) { var c = cus(id); if (!c) return Promise.resolve(); c = JSON.parse(JSON.stringify(c)); fn(c); return save('customers', id, c); }
+function loadAll() {
+  var rows = [], from = 0;
+  function page() {
+    return sb.from('docs').select('col,id,data').order('col').order('id').range(from, from + 999).then(function (r) {
+      if (r.error) throw r.error;
+      rows = rows.concat(r.data || []);
+      if ((r.data || []).length === 1000) { from += 1000; return page(); }
+    });
+  }
+  return page().then(function () {
+    var n = {}, prof = {}; COLS.forEach(function (c) { n[c] = {}; });
+    rows.forEach(function (r) { if (r.col === 'profile') { if (me && r.id === me.id) prof = r.data || {}; } else if (n[r.col]) n[r.col][r.id] = r.data || {}; });
+    COLS.forEach(function (c) { S[c] = n[c]; }); S.profile = prof; ready = true;
+    setStatus('ok', 'Kayıtlar güncel'); schedule();
+  }, function () { setStatus('err', 'Verilere ulaşılamıyor, bağlantıyı kontrol edin'); });
+}
+function refresh() { if (me && ready && !writes && !dlg.open && !document.hidden) loadAll(); }
+var fileStore = {
+  upload: function (file, opts) {
+    var ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin', path = newId() + '.' + ext;
+    return sb.storage.from('kataloglar').upload(path, file, { contentType: opts.type, upsert: false }).then(function (r) {
+      if (r.error) { var m = String(r.error.message || ''); throw { code: /exceed|too large|size/i.test(m) ? 'too_large' : /mime|type/i.test(m) ? 'unsupported_type' : 'upstream_error' }; }
+      return { id: path, sizeBytes: file.size, contentType: opts.type };
+    });
+  },
+  delete: function (path) { return sb.storage.from('kataloglar').remove([path]).then(function (r) { if (r.error) throw { code: 'upstream_error' }; }); }
+};
+function loadUsers() {
+  return sb.from('panel_users').select('user_id,username,role,created_at').order('created_at').then(function (r) { U = r.data || []; schedule(); });
+}
+
+/* ---------- Render loop ---------- */
+function tab() { var h = location.hash.slice(1); if (h === 'kullanicilar' && role !== 'admin') return 'ozet'; return TABS.indexOf(h) >= 0 ? h : 'ozet'; }
+function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; render(); }); }
+function render() {
+  var a = document.activeElement;
+  if (a && view.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
+  pending = false;
+  var t = tab();
+  document.querySelectorAll('#tabs a').forEach(function (l) {
+    if (l.getAttribute('href') === '#' + t) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
+  });
+  var due = dueList().filter(function (d) { return d.late; }).length;
+  var oz = document.querySelector('#tabs a[href="#ozet"]');
+  oz.innerHTML = 'Özet' + (due ? '<span class="cnt">' + due + '</span>' : '');
+  if (!ready) { view.innerHTML = '<p class="muted">Veriler yükleniyor…</p>'; return; }
+  view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, kullanicilar: vKullanicilar })[t]();
+}
+view.addEventListener('focusout', function () { if (pending) setTimeout(schedule, 0); });
+window.addEventListener('hashchange', function () { if (!me) return; if (tab() === 'kullanicilar') loadUsers(); pending = false; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); window.scrollTo(0, 0); });
+
+/* ---------- Derived ---------- */
+function dueList() {
+  var t = today(), out = [];
+  arr('customers').forEach(function (c) {
+    if (c.stage === 'kayip') return;
+    if (c.nextActionAt) {
+      if (c.nextActionAt <= addDays(t, 7)) out.push({ c: c, date: c.nextActionAt, text: c.nextAction || 'Takip et', late: c.nextActionAt <= t });
+    } else if (c.stage === 'mail' && daysSince(c.lastContactAt) >= 7) {
+      out.push({ c: c, date: c.lastContactAt, text: 'Mailin üzerinden ' + daysSince(c.lastContactAt) + ' gün geçti, takip maili gönderin', late: true });
+    }
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+function commissionOf(o) { return (Number(o.amount) || 0) * (Number(o.commissionPct) || 0) / 100; }
+function commissionTotals() {
+  var t = {};
+  arr('orders').forEach(function (o) {
+    var c = o.currency || 'EUR'; t[c] = t[c] || { wait: 0, paid: 0 };
+    if (o.commissionPaid) t[c].paid += commissionOf(o); else t[c].wait += commissionOf(o);
+  });
+  return t;
+}
+function hasExamples() { return COLS.some(function (col) { return arr(col).some(function (d) { return d.example; }); }); }
+
+/* ---------- Views ---------- */
+function exampleNotice() {
+  return hasExamples() ? '<div class="notice"><span>Panelde nasıl çalıştığını göstermek için <b>örnek kayıtlar</b> var. Kendi verinizi girmeye başlarken silebilirsiniz.</span><button class="btn sm" data-act="wipe-examples">Örnek kayıtları sil</button></div>' : '';
+}
+function vOzet() {
+  var cs = arr('customers'), active = cs.filter(function (c) { return c.stage !== 'kayip'; });
+  var due = dueList(), late = due.filter(function (d) { return d.late; });
+  var transit = arr('samples').filter(function (s) { return s.status === 'yolda'; }).map(function (s) { return { kind: 'Numune', o: s }; })
+    .concat(arr('orders').filter(function (o) { return o.status === 'kargo'; }).map(function (o) { return { kind: 'Sipariş', o: o }; }));
+  var tot = commissionTotals(), curs = Object.keys(tot);
+  var waitTxt = curs.filter(function (c) { return tot[c].wait > 0; }).map(function (c) { return money(tot[c].wait, c); }).join(' + ') || '0';
+  var max = Math.max.apply(null, STAGES.map(function (st) { return cs.filter(function (c) { return (c.stage || 'hedef') === st.k; }).length; }).concat([1]));
+
+  var h = exampleNotice();
+  h += '<div class="tiles">' +
+    '<div class="card tile"><b class="num">' + active.length + '</b><span>Aktif müşteri</span></div>' +
+    '<div class="card tile"><b class="num">' + late.length + '</b><span>Bugün yapılacak takip</span></div>' +
+    '<div class="card tile"><b class="num">' + transit.length + '</b><span>Yoldaki gönderi</span></div>' +
+    '<div class="card tile"><b class="num">' + esc(waitTxt) + '</b><span>Bekleyen komisyon</span></div></div>';
+
+  h += '<div class="grid2"><div class="stack">';
+  h += '<div class="card"><h3>Yapılacaklar</h3>';
+  if (!due.length) h += '<p class="muted">Önümüzdeki 7 gün için planlanmış takip yok.</p>';
+  else {
+    h += '<ul class="list">';
+    due.forEach(function (d) {
+      h += '<li><div class="what"><b>' + esc(d.c.company) + '</b> <span class="chip ' + stage(d.c.stage).c + '">' + esc(stage(d.c.stage).t) + '</span><div class="small muted">' + esc(d.text) + '</div></div>' +
+        '<div class="acts"><span class="chip ' + (d.late ? 'bad' : '') + '">' + esc(d.late && d.date < today() ? 'Gecikti: ' + fmtDate(d.date) : fmtDate(d.date)) + '</span>' +
+        '<button class="btn sm" data-act="mail-for" data-id="' + esc(d.c.id) + '">Mail hazırla</button><button class="btn sm" data-act="open-cus" data-id="' + esc(d.c.id) + '">Aç</button></div></li>';
+    });
+    h += '</ul>';
+  }
+  h += '</div>';
+  h += '<div class="card"><h3>Yoldaki gönderiler</h3>';
+  if (!transit.length) h += '<p class="muted">Şu an yolda numune veya sipariş yok.</p>';
+  else {
+    h += '<ul class="list">';
+    transit.forEach(function (x) {
+      h += '<li><div class="what"><b>' + esc(cusName(x.o.customerId)) + '</b> <span class="chip info">' + x.kind + '</span><div class="small muted">' + esc(x.o.product || '') + '</div></div>' +
+        '<div class="acts small muted">' + esc(x.o.carrier || 'Kargo girilmedi') + (x.o.tracking ? ' · <span class="num">' + esc(x.o.tracking) + '</span>' : '') + '</div></li>';
+    });
+    h += '</ul>';
+  }
+  h += '</div></div>';
+
+  h += '<div class="stack"><div class="card"><h3>Müşteri hattı</h3><div class="funnel">';
+  STAGES.forEach(function (st) {
+    var n = cs.filter(function (c) { return (c.stage || 'hedef') === st.k; }).length;
+    h += '<div class="row"><span>' + esc(st.t) + '</span><div class="track"><div class="bar" style="width:' + Math.round(n / max * 100) + '%"></div></div><span class="num" style="text-align:right">' + n + '</span></div>';
+  });
+  h += '</div></div>';
+  h += '<div class="card"><h3>Komisyon</h3>';
+  if (!curs.length) h += '<p class="muted">Henüz sipariş girilmedi.</p>';
+  else {
+    h += '<dl class="kv">';
+    curs.forEach(function (c) {
+      h += '<dt>Bekleyen (' + esc(c) + ')</dt><dd class="num"><b>' + esc(money(tot[c].wait, c)) + '</b></dd><dt>Tahsil edilen (' + esc(c) + ')</dt><dd class="num">' + esc(money(tot[c].paid, c)) + '</dd>';
+    });
+    h += '</dl>';
+  }
+  h += '</div></div></div>';
+  return h;
+}
+
+function boardHtml() {
+  var cs = arr('customers'), needle = q.trim().toLocaleLowerCase('tr'), t = today();
+  if (needle) cs = cs.filter(function (c) { return [c.company, c.country, c.contact, c.email, supName(c.supplierId)].join(' ').toLocaleLowerCase('tr').indexOf(needle) >= 0; });
+  var h = '<div class="board">';
+  STAGES.forEach(function (st) {
+    var list = cs.filter(function (c) { return (c.stage || 'hedef') === st.k; }).sort(byName);
+    h += '<section class="col s-' + st.k + '"><div class="col-h"><span>' + esc(st.t) + '</span><span class="n num">' + list.length + '</span></div><div class="cards">';
+    if (!list.length) h += '<div class="col-empty">Kayıt yok</div>';
+    list.forEach(function (c) {
+      var late = c.nextActionAt && c.nextActionAt <= t;
+      h += '<button class="cus" data-act="open-cus" data-id="' + esc(c.id) + '"><b>' + esc(c.company) + '</b>' +
+        '<span class="meta">' + esc([c.country, supName(c.supplierId)].filter(Boolean).join(' · ') || 'Ülke girilmedi') + '</span>' +
+        (c.nextActionAt ? '<span><span class="chip ' + (late ? 'bad' : '') + '">' + esc((c.nextAction || 'Takip') + ' · ' + fmtDate(c.nextActionAt)) + '</span></span>' : '') + '</button>';
+    });
+    h += '</div></section>';
+  });
+  return h + '</div>';
+}
+function vMusteriler() {
+  var n = arr('customers').length;
+  var h = '<div class="head"><h2>Müşteriler</h2><div class="tools"><input type="search" id="cus-q" placeholder="Firma, ülke veya kişi ara" value="' + esc(q) + '" style="width:240px" aria-label="Müşteri ara"><button class="btn primary" data-act="new-cus">Müşteri ekle</button></div></div>';
+  if (!n) return h + '<div class="empty">Henüz müşteri yok. Hedef firmalarınızı ekleyin, mail gönderdikçe aşamalar burada ilerler.</div>';
+  return h + '<div id="board">' + boardHtml() + '</div>';
+}
+
+function vUreticiler() {
+  var list = arr('suppliers').sort(byName);
+  var h = '<div class="head"><h2>Üretici firmalar</h2><div class="tools"><button class="btn primary" data-act="new-sup">Üretici ekle</button></div></div>';
+  if (!list.length) return h + '<div class="empty">Henüz üretici yok. Çalıştığınız deri firmalarını, katalog ve fiyat listesi bağlantılarıyla ekleyin.</div>';
+  h += '<div class="sups">';
+  list.forEach(function (s) {
+    var nc = arr('customers').filter(function (c) { return c.supplierId === s.id; }).length;
+    var no = arr('orders').filter(function (o) { return o.supplierId === s.id; }).length;
+    var cat = https(s.catalogUrl), pl = https(s.priceListUrl);
+    h += '<div class="card sup"><h3>' + esc(s.name) + '</h3><div class="small muted">' + esc([s.city, s.contact].filter(Boolean).join(' · ') || 'İletişim bilgisi girilmedi') + '</div>' +
+      (s.leatherTypes ? '<p style="margin-top:10px">' + esc(s.leatherTypes) + '</p>' : '') +
+      '<div class="links">' + (cat ? '<a class="btn sm" href="' + esc(cat) + '" target="_blank" rel="noopener">Kataloğu aç</a>' : '<span class="chip">Katalog yok</span>') +
+      (pl ? '<a class="btn sm" href="' + esc(pl) + '" target="_blank" rel="noopener">Fiyat listesini aç</a>' : '<span class="chip">Fiyat listesi yok</span>') + '</div>' +
+      (s.notes ? '<p class="small muted">' + esc(s.notes) + '</p>' : '') +
+      '<div class="foot"><span>Komisyon %' + esc(s.commissionPct || 0) + ' · ' + nc + ' müşteri · ' + no + ' sipariş · ' + arr('catalogs').filter(function (k) { return k.supplierId === s.id; }).length + ' dosya</span><button class="btn sm" data-act="edit-sup" data-id="' + esc(s.id) + '">Düzenle</button></div></div>';
+  });
+  return h + '</div>';
+}
+
+function vKataloglar() {
+  var all = arr('catalogs'), sups = arr('suppliers').sort(byName);
+  var h = '<div class="head"><h2>Kataloglar</h2><div class="tools">' +
+    (all.length ? '<select id="kat-f" class="inline" data-chg="kat-filter" aria-label="Üreticiye göre süz" style="min-height:36px">' + opt([['', 'Tüm üreticiler']].concat(sups.map(function (s) { return [s.id, s.name]; })), kf) + '</select>' : '') +
+    (assets ? '<button class="btn primary" data-act="up-open">Katalog yükle</button>' : '') + '</div></div>';
+
+  if (upNote) h += '<p class="small muted" style="margin-bottom:12px">' + esc(upNote) + '</p>';
+  if (!all.length) return h + '<div class="empty">Henüz dosya yok. Üretici firmalardan aldığınız PDF katalogları, fiyat listelerini ve deri fotoğraflarını buraya yükleyin. Dosya başına sınır 20 MB.</div>';
+  var list = all.filter(function (k) { return !kf || k.supplierId === kf; });
+  var groups = {}; list.forEach(function (k) { (groups[k.supplierId || ''] = groups[k.supplierId || ''] || []).push(k); });
+  var keys = Object.keys(groups).sort(function (a, b) { return (supName(a) || 'zzz').localeCompare(supName(b) || 'zzz', 'tr'); });
+  if (!keys.length) return h + '<div class="empty">Bu üretici için dosya yok.</div>';
+  h += '<div class="stack">';
+  keys.forEach(function (sid) {
+    h += '<div class="card"><h3>' + esc(supName(sid) || 'Üretici seçilmemiş') + '</h3><ul class="list">';
+    groups[sid].sort(function (a, b) { return (b.uploadedAt || '') < (a.uploadedAt || '') ? -1 : 1; }).forEach(function (k) {
+      var u = k.assetId, pdf = k.contentType === 'application/pdf';
+      h += '<li><div class="what"><b>' + esc(k.title || k.fileName || 'Dosya') + '</b> <span class="chip acc">' + esc(lab(CAT_KINDS, k.kind)[1]) + '</span>' +
+        '<div class="small muted">' + (pdf ? 'PDF' : 'Görsel') + ' · ' + esc(fmtSize(k.sizeBytes)) + ' · ' + esc(fmtDate(k.uploadedAt)) + (k.fileName ? ' · ' + esc(k.fileName) : '') + '</div></div>' +
+        '<div class="acts">' + (u ? '<button class="btn sm" data-act="open-cat" data-id="' + esc(k.id) + '">Aç</button>' : '<span class="chip bad">Dosya bulunamadı</span>') +
+        '<button class="btn sm danger" data-act="del-cat" data-id="' + esc(k.id) + '">Sil</button></div></li>';
+    });
+    h += '</ul></div>';
+  });
+  return h + '</div>';
+}
+function openUpload() {
+  formCtx = null;
+  var sups = arr('suppliers').sort(byName).map(function (s) { return [s.id, s.name]; });
+  dlg.innerHTML = '<form id="up-form" novalidate><div class="dlg-h"><h3>Katalog yükle</h3><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div><div class="dlg-b"><div class="fgrid">' +
+    '<div class="full"><label for="up-file">Dosyalar (PDF veya görsel, her biri en fazla 20 MB)</label><input type="file" id="up-file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple></div>' +
+    '<div><label for="up-sup">Üretici firma</label><select id="up-sup">' + opt([['', 'Seçilmedi']].concat(sups), kf) + '</select></div>' +
+    '<div><label for="up-kind">Tür</label><select id="up-kind">' + opt(CAT_KINDS, 'katalog') + '</select></div>' +
+    '<div class="full"><label for="up-title">Başlık (tek dosyada; boş bırakırsanız dosya adı kullanılır)</label><input type="text" id="up-title" placeholder="Örn. 2027 ilkbahar koleksiyonu"></div>' +
+    '</div><p class="small" id="up-msg" aria-live="polite"></p></div>' +
+    '<div class="dlg-f"><div></div><div class="row-btns"><button type="button" class="btn" data-act="close">Vazgeç</button><button type="submit" class="btn primary" id="up-go">Yükle</button></div></div></form>';
+  if (!dlg.open) dlg.showModal();
+}
+function upErr(e) {
+  var c = e && e.code;
+  return c === 'too_large' ? '20 MB sınırını aşıyor' : c === 'unsupported_type' ? 'bu dosya türü desteklenmiyor (PDF, PNG, JPG, WEBP yükleyin)' : c === 'quota_or_state' ? 'depolama alanı doldu, eski dosyaları silin' :
+    c === 'rate_limited' ? 'çok hızlı yükleme yapıldı, biraz sonra tekrar deneyin' : c === 'not_granted' || c === 'capability_disabled' ? 'bu görünümde yükleme kapalı' : 'yüklenemedi, tekrar deneyin';
+}
+function doUpload() {
+  var fi = document.getElementById('up-file'), msg = document.getElementById('up-msg'), go = document.getElementById('up-go');
+  var files = Array.prototype.slice.call(fi.files || []);
+  if (!files.length) { msg.style.color = 'var(--bad)'; msg.textContent = 'Önce bir dosya seçin.'; return fi.focus(); }
+  var supId = document.getElementById('up-sup').value, kind = document.getElementById('up-kind').value, title = document.getElementById('up-title').value.trim();
+  var ok = 0, bad = [], i = 0;
+  go.disabled = true; msg.style.color = '';
+  function typeOf(f) { if (FILE_TYPES.indexOf(f.type) >= 0) return f.type; var x = (f.name.split('.').pop() || '').toLowerCase(); return { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }[x] || ''; }
+  function finish() {
+    upNote = ok + ' dosya yüklendi.' + (bad.length ? ' Yüklenemeyenler: ' + bad.join('; ') + '.' : '');
+    if (supId) kf = kf && kf !== supId ? '' : kf;
+    closeDlg();
+  }
+  (function next() {
+    var f = files[i++]; if (!f) return finish();
+    var t = typeOf(f);
+    if (!t) { bad.push(f.name + ' (PDF veya görsel değil)'); return next(); }
+    if (f.size > 20 * 1048576) { bad.push(f.name + ' (20 MB sınırını aşıyor)'); return next(); }
+    msg.textContent = 'Yükleniyor: ' + i + ' / ' + files.length + ' (' + f.name + ')';
+    assets.upload(f, { type: t }).then(function (r) {
+      return save('catalogs', newId('catalogs'), { title: files.length === 1 && title ? title : f.name.replace(/\.[^.]+$/, ''), supplierId: supId, kind: kind, assetId: r.id, fileName: f.name, sizeBytes: r.sizeBytes, contentType: r.contentType, uploadedAt: today() }).then(function () { ok++; });
+    }).then(next, function (e) { bad.push(f.name + ' (' + upErr(e) + ')'); next(); });
+  })();
+}
+
+function vKullanicilar() {
+  var h = '<div class="head"><h2>Kullanıcılar</h2><div class="tools"><button class="btn primary" data-act="user-new">Kullanıcı ekle</button></div></div>';
+  if (uNote) h += '<p class="small" style="margin-bottom:12px;color:var(--bad)">' + esc(uNote) + '</p>';
+  h += '<div class="tw"><table style="min-width:520px"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Eklenme</th><th></th></tr></thead><tbody>';
+  U.forEach(function (u) {
+    var self = me && u.user_id === me.id;
+    h += '<tr><td><b>' + esc(u.username) + '</b>' + (self ? ' <span class="chip acc">Siz</span>' : '') + '</td><td>' + esc(lab(ROLES, u.role)[1]) + '</td><td class="num">' + esc(fmtDate(u.created_at)) + '</td>' +
+      '<td class="r"><div class="row-btns" style="justify-content:flex-end"><button class="btn sm" data-act="user-pw" data-id="' + esc(u.user_id) + '">Şifre değiştir</button>' +
+      (self ? '' : '<button class="btn sm danger" data-act="user-del" data-id="' + esc(u.user_id) + '">Sil</button>') + '</div></td></tr>';
+  });
+  h += '</tbody></table></div><p class="small muted" style="margin-top:12px">Düzenleyebilir: kayıt ekler ve değiştirir. Sadece görüntüler: her şeyi görür, değiştiremez. Yönetici: ayrıca kullanıcı ekler ve siler.</p>';
+  return h;
+}
+function rpcMsg(r) { return r && r.error ? String(r.error.message || 'İşlem yapılamadı.') : ''; }
+
+function vNumuneler() {
+  var list = arr('samples').sort(function (a, b) { return (b.sentAt || '') < (a.sentAt || '') ? -1 : 1; });
+  var h = '<div class="head"><h2>Numuneler</h2><div class="tools"><button class="btn primary" data-act="new-sam">Numune ekle</button></div></div>';
+  if (!list.length) return h + '<div class="empty">Henüz numune kaydı yok. Müşteriye numune gönderdiğinizde buraya ekleyin.</div>';
+  h += '<div class="tw"><table><thead><tr><th>Müşteri</th><th>Ürün</th><th>Gönderim</th><th>Kargo</th><th class="r">Maliyet</th><th>Durum</th><th></th></tr></thead><tbody>';
+  list.forEach(function (s) {
+    h += '<tr><td><b>' + esc(cusName(s.customerId)) + '</b><span class="sub">' + esc(supName(s.supplierId)) + '</span></td><td>' + esc(s.product || '') + '</td><td class="num">' + esc(fmtDate(s.sentAt) || 'Gönderilmedi') + '</td>' +
+      '<td>' + esc(s.carrier || '') + '<span class="sub num">' + esc(s.tracking || '') + '</span></td><td class="r num">' + (s.cost ? esc(money(s.cost, s.currency)) : '') + '</td>' +
+      '<td><select class="inline" data-chg="sam-status" data-id="' + esc(s.id) + '" aria-label="Numune durumu">' + opt(SAMPLE_ST, s.status || 'hazir') + '</select></td>' +
+      '<td class="r"><button class="btn sm" data-act="edit-sam" data-id="' + esc(s.id) + '">Düzenle</button></td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function vSiparisler() {
+  var list = arr('orders').sort(function (a, b) { return (b.orderDate || '') < (a.orderDate || '') ? -1 : 1; });
+  var h = '<div class="head"><h2>Siparişler ve komisyon</h2><div class="tools"><button class="btn primary" data-act="new-ord">Sipariş ekle</button></div></div>';
+  if (!list.length) return h + '<div class="empty">Henüz sipariş yok. Müşteri sipariş verdiğinde tutarı ve komisyon oranını girin, komisyonunuz otomatik hesaplanır.</div>';
+  var tot = commissionTotals();
+  h += '<div class="tiles">';
+  Object.keys(tot).forEach(function (c) {
+    h += '<div class="card tile"><b class="num">' + esc(money(tot[c].wait, c)) + '</b><span>Bekleyen komisyon (' + esc(c) + ')</span></div><div class="card tile"><b class="num">' + esc(money(tot[c].paid, c)) + '</b><span>Tahsil edilen (' + esc(c) + ')</span></div>';
+  });
+  h += '</div><div class="tw"><table><thead><tr><th>Müşteri</th><th>Ürün</th><th class="r">Tutar</th><th class="r">Komisyon</th><th>Durum</th><th>Kargo</th><th>Komisyon alındı</th><th></th></tr></thead><tbody>';
+  list.forEach(function (o) {
+    h += '<tr><td><b>' + esc(cusName(o.customerId)) + '</b><span class="sub">' + esc(supName(o.supplierId)) + (o.orderDate ? ' · ' + esc(fmtDate(o.orderDate)) : '') + '</span></td>' +
+      '<td>' + esc(o.product || '') + '<span class="sub">' + esc(o.qty || '') + '</span></td><td class="r num">' + esc(money(o.amount, o.currency)) + '</td>' +
+      '<td class="r num"><b>' + esc(money(commissionOf(o), o.currency)) + '</b><span class="sub">%' + esc(o.commissionPct || 0) + '</span></td>' +
+      '<td><select class="inline" data-chg="ord-status" data-id="' + esc(o.id) + '" aria-label="Sipariş durumu">' + opt(ORDER_ST, o.status || 'onay') + '</select></td>' +
+      '<td>' + esc(o.carrier || '') + '<span class="sub num">' + esc(o.tracking || '') + '</span></td>' +
+      '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (o.commissionPaid ? ' checked' : '') + '> ' + (o.commissionPaid ? 'Alındı' : 'Bekliyor') + '</label></td>' +
+      '<td class="r"><button class="btn sm" data-act="edit-ord" data-id="' + esc(o.id) + '">Düzenle</button></td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function vMail() {
+  var c = cus(M.customerId), p = S.profile || {};
+  var h = '<div class="head"><h2>Mail hazırla</h2><div class="tools"><button class="btn" data-act="profile">İmza bilgilerim</button></div></div>';
+  if (!arr('customers').length) return h + '<div class="empty">Mail hazırlamak için önce Müşteriler bölümüne bir firma ekleyin.</div>';
+  h += '<div class="mail"><div class="card fields">' +
+    '<div><label for="m-cus">Müşteri</label><select id="m-cus" data-m="customerId">' + opt(cusOpts(), M.customerId) + '</select></div>' +
+    '<div><label for="m-sup">Tanıtılacak üretici</label><select id="m-sup" data-m="supplierId">' + opt(supOpts(), M.supplierId) + '</select></div>' +
+    '<div><label for="m-type">Mail türü</label><select id="m-type" data-m="type">' + opt(MAIL_TYPES, M.type) + '</select></div>' +
+    '<div class="row-btns"><button class="btn" data-act="m-template"' + (c ? '' : ' disabled') + '>Şablondan oluştur</button>' +
+    (sample ? '<button class="btn primary" data-act="m-ai"' + (c && !M.busy ? '' : ' disabled') + '>' + (M.busy ? 'Yazılıyor…' : 'Claude ile yaz') + '</button>' : '') + '</div>' +
+    '<p class="small muted">Şablon İngilizce hazırlanır. Metni sağda dilediğiniz gibi düzenleyin; fiyat ve teknik bilgileri göndermeden önce kontrol edin.</p>' +
+    (!p.name ? '<p class="small"><span class="chip warn">İmza eksik</span> Adınızı ve iletişim bilgilerinizi “İmza bilgilerim”den girin.</p>' : '') +
+    '</div><div class="card fields">';
+  if (!c) h += '<p class="muted">Soldan bir müşteri seçin.</p>';
+  else {
+    var mailto = c.email ? 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(M.subject) + '&body=' + encodeURIComponent(M.body) : '';
+    h += '<div class="to-line"><span class="muted">Kime:</span> <b>' + esc(c.contact || c.company) + '</b> ' + esc(c.email ? '<' + c.email + '>' : '(e-posta adresi girilmedi)') + '</div>' +
+      '<div><label for="m-subject">Konu</label><input type="text" id="m-subject" data-m="subject" value="' + esc(M.subject) + '"></div>' +
+      '<div><label for="m-body">Mesaj</label><textarea id="m-body" data-m="body">' + esc(M.body) + '</textarea></div>' +
+      (M.note ? '<p class="small muted" id="m-note">' + esc(M.note) + '</p>' : '') +
+      '<div class="row-btns"><button class="btn" data-act="m-copy"' + (M.body ? '' : ' disabled') + '>Metni kopyala</button>' +
+      (mailto && M.body ? '<a class="btn" href="' + esc(mailto) + '">Mail uygulamasında aç</a>' : '') +
+      '<button class="btn primary" data-act="m-sent"' + (M.body ? '' : ' disabled') + '>Gönderildi olarak işaretle</button></div>' +
+      '<p class="small muted">Panel mail göndermez. Metni kopyalayıp kendi mail hesabınızdan gönderin, sonra “Gönderildi olarak işaretle”ye basın: müşteri aşaması güncellenir ve 5 gün sonrasına takip hatırlatması kurulur.</p>';
+  }
+  return h + '</div></div>';
+}
+
+/* ---------- Mail text ---------- */
+function signature() {
+  var p = S.profile || {};
+  return [p.name || '[Adınız]', p.title, p.company, p.phone, p.email].filter(Boolean).join('\n');
+}
+function templateMail() {
+  var c = cus(M.customerId), s = sup(M.supplierId) || {};
+  var hi = 'Dear ' + (c.contact || 'Sir or Madam') + ',';
+  var who = s.name ? s.name + (s.city ? ', a leather manufacturer based in ' + s.city + ', Türkiye' : ', a leather manufacturer in Türkiye') : 'leather manufacturers in Türkiye';
+  var links = [https(s.catalogUrl) ? 'Catalogue: ' + s.catalogUrl : '', https(s.priceListUrl) ? 'Price list: ' + s.priceListUrl : ''].filter(Boolean).join('\n');
+  var subject, body;
+  if (M.type === 'followup') {
+    subject = 'Following up: Turkish leather for ' + c.company;
+    body = hi + '\n\nI wrote to you recently about leather supply from ' + who + ' and wanted to make sure my message reached you.\n\n' +
+      (links ? 'For convenience, here are the details again:\n' + links + '\n\n' : '') +
+      'If leather sourcing is handled by a colleague, I would be grateful if you could point me to the right person. I am happy to send samples so you can judge the quality yourselves.';
+  } else if (M.type === 'sample') {
+    subject = 'Your leather samples from ' + (s.name || 'Türkiye');
+    body = hi + '\n\nI hope the samples we sent have arrived safely. I would be glad to hear your impressions of the quality, finish and colours.\n\n' +
+      'If they match what you are looking for, I can prepare an offer for the quantities you have in mind, including lead time and shipping. If something should be different, tell me and I will arrange alternative samples.';
+  } else if (M.type === 'offer') {
+    subject = 'Price offer: leather from ' + (s.name || 'Türkiye');
+    body = hi + '\n\nThank you for your interest. Please find our current price list below.\n\n' + (links || '[Fiyat listesi bağlantısını ekleyin]') + '\n\n' +
+      'Prices depend on quantity, finish and delivery terms, so please let me know the articles and volumes you are considering and I will confirm a firm offer with lead time.';
+  } else {
+    subject = 'Turkish leather supply for ' + c.company;
+    body = hi + '\n\nMy name is ' + ((S.profile || {}).name || '[Adınız]') + '. I work as an export consultant with ' + who + (s.leatherTypes ? ', producing ' + s.leatherTypes : '') + '.\n\n' +
+      'I am writing because I believe their leather could be a good fit for ' + c.company + '. I manage the whole process personally, from samples to shipping, so you have one point of contact.\n\n' +
+      (links ? links + '\n\n' : '') + 'If this is of interest, I would be glad to send samples or arrange a short call.';
+  }
+  return { subject: subject, body: body + '\n\nKind regards,\n' + signature() };
+}
+function aiMail() {
+  var c = cus(M.customerId), s = sup(M.supplierId) || {}, p = S.profile || {};
+  var lang = lab(LANGS, M.lang)[2], type = lab(MAIL_TYPES, M.type)[1];
+  var last = (c.history || []).slice(-5).map(function (h) { return h.at.slice(0, 10) + ' ' + h.text; }).join(' | ');
+  var prompt = 'Write a B2B email in ' + lang + ' from a Turkish leather export consultant to a prospective buyer.\n' +
+    'Email purpose (given in Turkish): ' + type + '.\n' +
+    'Rules: 90 to 150 words, plain and professional, no hype, no invented facts. Never invent prices, certifications, quantities or company history. Use only the facts below. Include the catalogue and price list links only if given. End with the signature exactly as given.\n' +
+    'Output format: first line "Subject: ...", then a blank line, then the email body. No commentary.\n\n' +
+    'BUYER: company=' + (c.company || '') + '; country=' + (c.country || '') + '; contact person=' + (c.contact || 'unknown') + '; notes=' + (c.notes || '') + '; recent history=' + last + '\n' +
+    'MANUFACTURER: name=' + (s.name || 'not specified') + '; city=' + (s.city || '') + '; leather types=' + (s.leatherTypes || '') + '; catalogue=' + (https(s.catalogUrl) || 'none') + '; price list=' + (https(s.priceListUrl) || 'none') + '\n' +
+    'SENDER ROLE: independent consultant who represents the manufacturer, manages samples, shipping and communication.\n' +
+    'SIGNATURE:\n' + [p.name || '[Adınız]', p.title, p.company, p.phone, p.email].filter(Boolean).join('\n');
+  M.busy = true; M.note = 'Claude yazıyor…'; pending = false; render();
+  function put(text) {
+    var m = /^\s*Subject:\s*(.*)\n+([\s\S]*)$/i.exec(text);
+    if (m) { M.subject = m[1].trim(); M.body = m[2].trim(); } else { M.body = text.trim(); }
+    var sb = document.getElementById('m-subject'), bd = document.getElementById('m-body');
+    if (sb) sb.value = M.subject; if (bd) bd.value = M.body;
+  }
+  sample(prompt, { cache: false, onText: function (e) { put(e.text); } }).then(function (r) {
+    put(r.text); M.busy = false; M.note = 'Claude taslağı hazırladı. Göndermeden önce okuyup düzeltin.'; pending = false; render();
+  }, function (e) {
+    M.busy = false;
+    M.note = e && e.code === 'rate_limited' ? 'Şu an çok istek var, biraz sonra tekrar deneyin.' : e && e.code === 'not_granted' ? 'Claude ile yazma bu görünümde kapalı. Şablonu kullanabilirsiniz.' : 'Taslak oluşturulamadı. Şablonu kullanabilir veya tekrar deneyebilirsiniz.';
+    if (e && e.code === 'not_granted') sample = null;
+    pending = false; render();
+  });
+}
+
+/* ---------- Dialog forms ---------- */
+function field(f, v) {
+  var id = 'f-' + f.k, val = v[f.k] == null ? (f.def == null ? '' : f.def) : v[f.k], cls = f.full ? ' class="full"' : '';
+  var req = f.req ? ' required' : '';
+  if (f.type === 'select') return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><select id="' + id + '" name="' + f.k + '"' + req + '>' + opt(f.options, String(val)) + '</select></div>';
+  if (f.type === 'textarea') return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><textarea id="' + id + '" name="' + f.k + '">' + esc(val) + '</textarea></div>';
+  if (f.type === 'check') return '<div' + cls + '><label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" name="' + f.k + '"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label></div>';
+  return '<div' + cls + '><label for="' + id + '">' + esc(f.label) + '</label><input type="' + (f.type || 'text') + '" id="' + id + '" name="' + f.k + '" value="' + esc(val) + '"' + req + (f.type === 'number' ? ' step="any" min="0"' : '') + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '></div>';
+}
+var formCtx = null;
+function openForm(title, fields, values, onSave, onDelete) {
+  formCtx = { fields: fields, onSave: onSave, onDelete: onDelete, armed: false };
+  dlg.innerHTML = '<form id="dlg-form" novalidate><div class="dlg-h"><h3>' + esc(title) + '</h3><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div>' +
+    '<div class="dlg-b"><div class="fgrid">' + fields.map(function (f) { return field(f, values || {}); }).join('') + '</div><p class="small" id="f-err" style="color:var(--bad)" hidden></p></div>' +
+    '<div class="dlg-f"><div>' + (onDelete ? '<button type="button" class="btn danger" data-act="form-del">Sil</button>' : '') + '</div><div class="row-btns"><button type="button" class="btn" data-act="close">Vazgeç</button><button type="submit" class="btn primary">Kaydet</button></div></div></form>';
+  if (!dlg.open) dlg.showModal();
+}
+function readForm() {
+  var o = {}, f = document.getElementById('dlg-form');
+  formCtx.fields.forEach(function (d) {
+    var el = f.elements[d.k]; if (!el) return;
+    if (d.type === 'check') o[d.k] = el.checked; else if (d.type === 'number') o[d.k] = el.value === '' ? '' : Number(el.value); else o[d.k] = el.value.trim();
+  });
+  return o;
+}
+dlg.addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (e.target && e.target.id === 'up-form') { if (assets) doUpload(); return; }
+  if (!formCtx) return;
+  var v = readForm(), miss = formCtx.fields.filter(function (d) { return d.req && (v[d.k] === '' || v[d.k] == null); });
+  if (miss.length) { var er = document.getElementById('f-err'); er.hidden = false; er.textContent = 'Lütfen doldurun: ' + miss.map(function (d) { return d.label; }).join(', '); document.getElementById('f-' + miss[0].k).focus(); return; }
+  var fn = formCtx.onSave; closeDlg(); fn(v);
+});
+dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+dlg.addEventListener('close', function () { formCtx = null; });
+function closeDlg() { if (dlg.open) dlg.close(); formCtx = null; schedule(); }
+
+var F_CUS = function () { return [
+  { k: 'company', label: 'Firma adı', req: true, full: true }, { k: 'country', label: 'Ülke' }, { k: 'contact', label: 'İlgili kişi' },
+  { k: 'email', label: 'E-posta', type: 'email' }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'website', label: 'Web sitesi', type: 'url', ph: 'https://' },
+  { k: 'supplierId', label: 'Tanıtılan üretici', type: 'select', options: supOpts() }, { k: 'stage', label: 'Aşama', type: 'select', options: STAGES.map(function (s) { return [s.k, s.t]; }), def: 'hedef' },
+  { k: 'nextActionAt', label: 'Sonraki adım tarihi', type: 'date' }, { k: 'nextAction', label: 'Sonraki adım', full: true, ph: 'Örn. takip maili, telefon görüşmesi' },
+  { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
+var F_SUP = [
+  { k: 'name', label: 'Firma adı', req: true, full: true }, { k: 'city', label: 'Şehir' }, { k: 'contact', label: 'İlgili kişi' },
+  { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'email', label: 'E-posta', type: 'email' },
+  { k: 'leatherTypes', label: 'Deri türleri ve ürünler', full: true, ph: 'Örn. nappa, süet, ayakkabılık dana derisi' },
+  { k: 'catalogUrl', label: 'Katalog bağlantısı', type: 'url', full: true, ph: 'https:// ile başlayan Drive veya web bağlantısı' },
+  { k: 'priceListUrl', label: 'Fiyat listesi bağlantısı', type: 'url', full: true, ph: 'https://' },
+  { k: 'commissionPct', label: 'Komisyon oranı (%)', type: 'number' }, { k: 'notes', label: 'Notlar', type: 'textarea', full: true }];
+var F_SAM = function () { return [
+  { k: 'customerId', label: 'Müşteri', type: 'select', options: cusOpts(), req: true }, { k: 'supplierId', label: 'Üretici', type: 'select', options: supOpts() },
+  { k: 'product', label: 'Numune içeriği', req: true, full: true, ph: 'Örn. 3 renk nappa, A4 kesim' },
+  { k: 'sentAt', label: 'Gönderim tarihi', type: 'date' }, { k: 'status', label: 'Durum', type: 'select', options: SAMPLE_ST, def: 'hazir' },
+  { k: 'carrier', label: 'Kargo firması' }, { k: 'tracking', label: 'Takip numarası' },
+  { k: 'cost', label: 'Kargo maliyeti', type: 'number' }, { k: 'currency', label: 'Para birimi', type: 'select', options: CURR.map(function (c) { return [c, c]; }), def: 'EUR' },
+  { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
+var F_ORD = function () { return [
+  { k: 'customerId', label: 'Müşteri', type: 'select', options: cusOpts(), req: true }, { k: 'supplierId', label: 'Üretici', type: 'select', options: supOpts() },
+  { k: 'product', label: 'Ürün', req: true, full: true }, { k: 'qty', label: 'Miktar', ph: 'Örn. 2.000 ayak²' }, { k: 'orderDate', label: 'Sipariş tarihi', type: 'date', def: today() },
+  { k: 'amount', label: 'Sipariş tutarı', type: 'number', req: true }, { k: 'currency', label: 'Para birimi', type: 'select', options: CURR.map(function (c) { return [c, c]; }), def: 'EUR' },
+  { k: 'commissionPct', label: 'Komisyon oranı (%)', type: 'number' }, { k: 'status', label: 'Durum', type: 'select', options: ORDER_ST, def: 'onay' },
+  { k: 'carrier', label: 'Kargo / nakliye firması' }, { k: 'tracking', label: 'Takip numarası' }, { k: 'shipDate', label: 'Sevk tarihi', type: 'date' },
+  { k: 'commissionPaid', label: 'Komisyon tahsil edildi', type: 'check' }, { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
+var F_PRO = [
+  { k: 'name', label: 'Adınız soyadınız', req: true }, { k: 'title', label: 'Unvan', ph: 'Örn. Export Consultant' },
+  { k: 'company', label: 'Firma / marka' }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'email', label: 'E-posta', type: 'email', full: true }];
+
+function editCustomer(id) {
+  var cur = id ? cus(id) : null;
+  openForm(cur ? 'Müşteriyi düzenle' : 'Müşteri ekle', F_CUS(), cur || {}, function (v) {
+    var c = Object.assign({}, cur || { createdAt: today(), history: [] }, v);
+    if (cur && cur.stage !== v.stage) logTo(c, 'asama', 'Aşama: ' + stage(v.stage).t);
+    if (!cur) logTo(c, 'not', 'Müşteri eklendi');
+    save('customers', id || newId('customers'), c);
+  }, cur ? function () { remove('customers', id); } : null);
+}
+function editSupplier(id) {
+  var cur = id ? sup(id) : null;
+  openForm(cur ? 'Üreticiyi düzenle' : 'Üretici ekle', F_SUP, cur || {}, function (v) {
+    save('suppliers', id || newId('suppliers'), Object.assign({}, cur || { createdAt: today() }, v));
+  }, cur ? function () { remove('suppliers', id); } : null);
+}
+function editSample(id, preset) {
+  var cur = id ? S.samples[id] : null;
+  openForm(cur ? 'Numuneyi düzenle' : 'Numune ekle', F_SAM(), cur || preset || {}, function (v) {
+    save('samples', id || newId('samples'), Object.assign({}, cur || { createdAt: today() }, v));
+    if (!cur) patchCustomer(v.customerId, function (c) {
+      logTo(c, 'numune', 'Numune kaydı: ' + v.product);
+      if (['hedef', 'mail', 'donus', 'gorusme'].indexOf(c.stage || 'hedef') >= 0) c.stage = 'numune';
+      c.lastContactAt = today();
+    });
+  }, cur ? function () { remove('samples', id); } : null);
+}
+function editOrder(id, preset) {
+  var cur = id ? S.orders[id] : null;
+  openForm(cur ? 'Siparişi düzenle' : 'Sipariş ekle', F_ORD(), cur || preset || {}, function (v) {
+    if (v.commissionPct === '' && sup(v.supplierId)) v.commissionPct = Number(sup(v.supplierId).commissionPct) || 0;
+    save('orders', id || newId('orders'), Object.assign({}, cur || { createdAt: today() }, v));
+    if (!cur) patchCustomer(v.customerId, function (c) {
+      logTo(c, 'siparis', 'Sipariş: ' + v.product + ' (' + money(v.amount, v.currency) + ')');
+      if (c.stage !== 'kayip') c.stage = 'siparis';
+      c.lastContactAt = today();
+    });
+  }, cur ? function () { remove('orders', id); } : null);
+}
+
+function openCustomer(id) {
+  var c = cus(id); if (!c) return;
+  formCtx = null;
+  var web = https(c.website), hist = (c.history || []).slice().reverse();
+  var sams = arr('samples').filter(function (s) { return s.customerId === id; }), ords = arr('orders').filter(function (o) { return o.customerId === id; });
+  var h = '<div class="dlg-h"><div><h3>' + esc(c.company) + '</h3><div class="small muted">' + esc([c.country, c.contact].filter(Boolean).join(' · ')) + '</div></div><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div><div class="dlg-b">' +
+    '<div><label for="d-stage">Aşama</label><select id="d-stage" data-chg="cus-stage" data-id="' + esc(id) + '">' + opt(STAGES.map(function (s) { return [s.k, s.t]; }), c.stage || 'hedef') + '</select></div>' +
+    '<dl class="kv">' +
+    (c.email ? '<dt>E-posta</dt><dd>' + esc(c.email) + '</dd>' : '') + (c.phone ? '<dt>Telefon</dt><dd class="num">' + esc(c.phone) + '</dd>' : '') +
+    (web ? '<dt>Web</dt><dd><a href="' + esc(web) + '" target="_blank" rel="noopener">' + esc(web.replace(/^https:\/\//, '')) + '</a></dd>' : '') +
+    (c.supplierId && sup(c.supplierId) ? '<dt>Üretici</dt><dd>' + esc(supName(c.supplierId)) + '</dd>' : '') +
+    (c.nextActionAt ? '<dt>Sonraki adım</dt><dd>' + esc((c.nextAction || 'Takip') + ', ' + fmtDate(c.nextActionAt)) + '</dd>' : '') +
+    '<dt>Numune / sipariş</dt><dd class="num">' + sams.length + ' / ' + ords.length + '</dd></dl>' +
+    (c.notes ? '<p class="small">' + esc(c.notes) + '</p>' : '') +
+    '<div class="row-btns"><button class="btn sm primary" data-act="mail-for" data-id="' + esc(id) + '">Mail hazırla</button><button class="btn sm" data-act="sam-for" data-id="' + esc(id) + '">Numune ekle</button><button class="btn sm" data-act="ord-for" data-id="' + esc(id) + '">Sipariş ekle</button><button class="btn sm" data-act="edit-cus" data-id="' + esc(id) + '">Düzenle</button></div>' +
+    '<div><label for="d-note">Not veya görüşme kaydı ekle</label><div style="display:flex;gap:8px"><input type="text" id="d-note" placeholder="Örn. telefonda görüştük, numune istedi"><button class="btn" data-act="add-note" data-id="' + esc(id) + '">Ekle</button></div></div>' +
+    '<div><h3 style="margin-bottom:8px">Geçmiş</h3>' + (hist.length ? '<ul class="hist">' + hist.map(function (x) { return '<li><time>' + esc(fmtDate(x.at)) + '</time><span>' + esc(x.text) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Henüz kayıt yok.</p>') + '</div></div>';
+  dlg.innerHTML = h;
+  if (!dlg.open) dlg.showModal();
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+  if (act === 'close') return closeDlg();
+  if (act === 'new-cus') return editCustomer();
+  if (act === 'edit-cus') return editCustomer(id);
+  if (act === 'open-cus') return openCustomer(id);
+  if (act === 'logout') { return sb.auth.signOut().then(function () { location.reload(); }, function () { location.reload(); }); }
+  if (act === 'pw-change' || act === 'user-pw') {
+    var uid = act === 'pw-change' ? me.id : id;
+    return openForm('Şifre değiştir', [{ k: 'password', label: 'Yeni şifre (en az 6 karakter)', req: true, full: true }], {}, function (v) {
+      sb.rpc('panel_set_password', { p_user_id: uid, p_password: v.password }).then(function (r) {
+        var m = rpcMsg(r); if (m) { uNote = m; setStatus('err', m); } else { uNote = ''; setStatus('ok', 'Şifre değiştirildi'); } schedule();
+      });
+    });
+  }
+  if (act === 'user-new') {
+    return openForm('Kullanıcı ekle', [{ k: 'username', label: 'Kullanıcı adı', req: true, ph: 'Örn. ayse.yilmaz' }, { k: 'password', label: 'Şifre (en az 6 karakter)', req: true }, { k: 'role', label: 'Yetki', type: 'select', options: ROLES, def: 'editor', full: true }], {}, function (v) {
+      sb.rpc('panel_create_user', { p_username: v.username, p_password: v.password, p_role: v.role }).then(function (r) { uNote = rpcMsg(r); loadUsers(); });
+    });
+  }
+  if (act === 'user-del') {
+    if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'Emin misiniz? Evet, sil'; return; }
+    return sb.rpc('panel_delete_user', { p_user_id: id }).then(function (r) { uNote = rpcMsg(r); loadUsers(); });
+  }
+  if (act === 'open-cat') {
+    var kc = S.catalogs[id]; if (!kc || !kc.assetId) return;
+    var w = window.open('', '_blank');
+    return sb.storage.from('kataloglar').createSignedUrl(kc.assetId, 3600).then(function (r) {
+      var url = r && r.data && r.data.signedUrl;
+      if (!url) { if (w) w.close(); upNote = 'Dosya açılamadı, tekrar deneyin.'; pending = false; schedule(); return; }
+      if (w) w.location.href = url; else location.href = url;
+    });
+  }
+  if (act === 'up-open') { upNote = ''; return openUpload(); }
+  if (act === 'del-cat') {
+    if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'Emin misiniz? Evet, sil'; return; }
+    var k = S.catalogs[id]; if (!k) return;
+    var gone = function () { upNote = ''; remove('catalogs', id); };
+    if (assets && k.assetId) { b.disabled = true; assets.delete(k.assetId).then(gone, function (er) { upNote = 'Dosya silinemedi: ' + upErr(er) + '.'; pending = false; schedule(); }); } else if (!k.assetId) gone(); else { upNote = 'Bu görünümde dosya silme kapalı.'; pending = false; schedule(); }
+    return;
+  }
+  if (act === 'new-sup') return editSupplier();
+  if (act === 'edit-sup') return editSupplier(id);
+  if (act === 'new-sam') return editSample();
+  if (act === 'edit-sam') return editSample(id);
+  if (act === 'sam-for') return editSample(null, { customerId: id, supplierId: (cus(id) || {}).supplierId || '', sentAt: today() });
+  if (act === 'new-ord') return editOrder();
+  if (act === 'edit-ord') return editOrder(id);
+  if (act === 'ord-for') { var s0 = sup((cus(id) || {}).supplierId); return editOrder(null, { customerId: id, supplierId: (cus(id) || {}).supplierId || '', commissionPct: s0 ? s0.commissionPct : '' }); }
+  if (act === 'profile') return openForm('İmza bilgilerim', F_PRO, S.profile || {}, function (v) { saveProfile(v); });
+  if (act === 'form-del') {
+    if (!formCtx.armed) { formCtx.armed = true; b.textContent = 'Emin misiniz? Evet, sil'; return; }
+    var fn = formCtx.onDelete; closeDlg(); return fn();
+  }
+  if (act === 'add-note') {
+    var inp = document.getElementById('d-note'), txt = inp.value.trim(); if (!txt) return inp.focus();
+    return patchCustomer(id, function (c) { logTo(c, 'not', txt); c.lastContactAt = today(); }).then(function () { setTimeout(function () { openCustomer(id); }, 60); });
+  }
+  if (act === 'mail-for') {
+    var c = cus(id); if (dlg.open) dlg.close();
+    M.customerId = id; M.supplierId = (c && c.supplierId) || M.supplierId; M.type = c && c.stage === 'mail' ? 'followup' : c && c.stage === 'numune' ? 'sample' : 'intro';
+    M.subject = ''; M.body = ''; M.note = '';
+    if (tab() === 'mail') { pending = false; render(); } else location.hash = 'mail';
+    return;
+  }
+  if (act === 'm-template') { var t = templateMail(); M.subject = t.subject; M.body = t.body; M.note = ''; pending = false; return render(); }
+  if (act === 'm-ai') { if (sample && cus(M.customerId)) aiMail(); return; }
+  if (act === 'm-copy') {
+    var text = 'Konu: ' + M.subject + '\n\n' + M.body;
+    var done = function (ok) { M.note = ok ? 'Konu ve mesaj panoya kopyalandı.' : 'Kopyalanamadı. Metni seçip elle kopyalayın.'; pending = false; render(); };
+    try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (x) { done(false); }
+    return;
+  }
+  if (act === 'm-sent') {
+    var cid = M.customerId, subj = M.subject || lab(MAIL_TYPES, M.type)[1];
+    return patchCustomer(cid, function (c) {
+      logTo(c, 'mail', 'Mail gönderildi: ' + subj);
+      if ((c.stage || 'hedef') === 'hedef') c.stage = 'mail';
+      c.lastContactAt = today(); c.nextAction = 'Takip maili'; c.nextActionAt = addDays(today(), 5);
+      if (M.supplierId && !c.supplierId) c.supplierId = M.supplierId;
+    }).then(function () { M.subject = ''; M.body = ''; M.note = 'Kaydedildi. Takip hatırlatması ' + fmtDate(addDays(today(), 5)) + ' tarihine kuruldu.'; pending = false; schedule(); });
+  }
+  if (act === 'wipe-examples') {
+    if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'Emin misiniz? Evet, sil'; return; }
+    var jobs = []; COLS.forEach(function (col) { arr(col).forEach(function (d) { if (d.example) jobs.push([col, d.id]); }); });
+    (function next() { var j = jobs.shift(); if (!j) return; remove(j[0], j[1]).then(next); })();
+  }
+});
+document.addEventListener('change', function (e) {
+  var el = e.target, k = el.getAttribute && el.getAttribute('data-chg'), id = el.getAttribute && el.getAttribute('data-id');
+  if (k === 'kat-filter') { kf = el.value; el.blur(); pending = false; render(); return; }
+  if (k === 'sam-status') { el.blur(); var s = S.samples[id]; if (s) save('samples', id, Object.assign({}, s, { status: el.value })); return; }
+  if (k === 'ord-status') { el.blur(); var o = S.orders[id]; if (o) save('orders', id, Object.assign({}, o, { status: el.value })); return; }
+  if (k === 'ord-paid') { el.blur(); var o2 = S.orders[id]; if (o2) save('orders', id, Object.assign({}, o2, { commissionPaid: el.checked })); return; }
+  if (k === 'cus-stage') { var v = el.value; patchCustomer(id, function (c) { c.stage = v; logTo(c, 'asama', 'Aşama: ' + stage(v).t); }).then(function () { setTimeout(function () { if (dlg.open) openCustomer(id); }, 60); }); return; }
+  var m = el.getAttribute && el.getAttribute('data-m');
+  if (m && el.tagName === 'SELECT') {
+    M[m] = el.value;
+    if (m === 'customerId') { var c = cus(el.value); if (c && c.supplierId) M.supplierId = c.supplierId; M.subject = ''; M.body = ''; M.note = ''; }
+    el.blur(); pending = false; render();
+  }
+});
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (el.id === 'cus-q') { q = el.value; var b = document.getElementById('board'); if (b) b.innerHTML = boardHtml(); return; }
+  var m = el.getAttribute && el.getAttribute('data-m');
+  if (m && el.tagName !== 'SELECT') M[m] = el.value;
+});
+
+/* ---------- Start ---------- */
+var elLogin = document.getElementById('login'), elApp = document.getElementById('app');
+function showLogin(msg) { me = null; elApp.hidden = true; elLogin.hidden = false; document.getElementById('lg-msg').textContent = msg || ''; document.getElementById('lg-go').disabled = false; }
+function enter(session) {
+  me = session.user;
+  return sb.from('panel_users').select('username,role').eq('user_id', me.id).maybeSingle().then(function (r) {
+    if (r.error || !r.data) return sb.auth.signOut().then(function () { showLogin('Bu hesabın panele erişim yetkisi yok.'); });
+    role = r.data.role; canWrite = role !== 'viewer'; assets = canWrite ? fileStore : null;
+    document.body.classList.toggle('ro', !canWrite);
+    document.getElementById('who-name').textContent = r.data.username;
+    document.getElementById('tab-users').hidden = role !== 'admin';
+    elLogin.hidden = true; elApp.hidden = false; document.getElementById('lg-pass').value = '';
+    render(); if (tab() === 'kullanicilar') loadUsers();
+    return loadAll();
+  });
+}
+document.getElementById('login-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var u = document.getElementById('lg-user').value.trim().toLowerCase(), p = document.getElementById('lg-pass').value, msg = document.getElementById('lg-msg'), go = document.getElementById('lg-go');
+  if (!u || !p) { msg.textContent = 'Kullanıcı adınızı ve şifrenizi yazın.'; return; }
+  go.disabled = true; msg.textContent = '';
+  sb.auth.signInWithPassword({ email: u.indexOf('@') >= 0 ? u : u + MAIL_DOMAIN, password: p }).then(function (r) {
+    if (r.error || !r.data || !r.data.session) { go.disabled = false; msg.textContent = /invalid/i.test(String(r.error && r.error.message)) ? 'Kullanıcı adı veya şifre hatalı.' : 'Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'; return; }
+    enter(r.data.session);
+  }, function () { go.disabled = false; msg.textContent = 'Giriş yapılamadı, bağlantıyı kontrol edip tekrar deneyin.'; });
+});
+sb.auth.getSession().then(function (r) { var ses = r && r.data && r.data.session; if (ses) enter(ses); else showLogin(''); }, function () { showLogin(''); });
+setInterval(refresh, 90000);
+document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+</body>
+</html>
