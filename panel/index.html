@@ -274,7 +274,7 @@ td .row-btns { flex-wrap: nowrap; }
       <a href="#ozet">Özet</a>
       <a href="#musteriler">Müşteriler</a>
       <a href="#ureticiler">Üreticiler</a>
-      <a href="#saticilar">Satıcılarım</a>
+      <a href="#saticilar">Ekibimiz</a>
       <a href="#kataloglar">Kataloglar</a>
       <a href="#mail">Mail hazırla</a>
       <a href="#numuneler">Numuneler</a>
@@ -528,7 +528,7 @@ function vOzet() {
     h += '<dl class="kv">';
     curs.forEach(function (c) {
       h += '<dt>Bekleyen (' + esc(c) + ')</dt><dd class="num"><b>' + esc(money(tot[c].wait, c)) + '</b></dd><dt>Tahsil edilen (' + esc(c) + ')</dt><dd class="num">' + esc(money(tot[c].paid, c)) + '</dd>' +
-        (tot[c].sellerDue || tot[c].sellerPaid ? '<dt>Satıcılara ödenecek (' + esc(c) + ')</dt><dd class="num">' + esc(money(tot[c].sellerDue, c)) + '</dd><dt>Size kalan, tümü (' + esc(c) + ')</dt><dd class="num"><b>' + esc(money(tot[c].wait + tot[c].paid - tot[c].sellerDue - tot[c].sellerPaid, c)) + '</b></dd>' : '');
+        (tot[c].sellerDue || tot[c].sellerPaid ? '<dt>Ekibe ödenecek (' + esc(c) + ')</dt><dd class="num">' + esc(money(tot[c].sellerDue, c)) + '</dd><dt>Size kalan, tümü (' + esc(c) + ')</dt><dd class="num"><b>' + esc(money(tot[c].wait + tot[c].paid - tot[c].sellerDue - tot[c].sellerPaid, c)) + '</b></dd>' : '');
     });
     h += '</dl>';
   }
@@ -562,16 +562,16 @@ function cusFiltered() {
 function listHtml() {
   var cs = cusFiltered().sort(byName), t = today(), total = arr('customers').length;
   var stOpts = STAGES.map(function (x) { return [x.k, x.t]; });
-  var spOpts = supOpts().concat([['__new', '+ Yeni üretici ekle…']]), slOpts = sellerOpts().concat([['__new', '+ Yeni satıcı ekle…']]);
+  var spOpts = supOpts().concat([['__new', '+ Yeni üretici ekle…']]), slOpts = sellerOpts().concat([['__new', '+ Yeni ekip üyesi ekle…']]);
   var h = '<p class="small muted" style="margin-bottom:10px">' + (cs.length === total ? total + ' müşteri' : total + ' müşteriden ' + cs.length + ' tanesi gösteriliyor') + '</p>';
   if (!cs.length) return h + '<div class="empty">Bu aramaya veya süzgece uyan müşteri yok. Aramayı temizleyin ya da “Tüm aşamalar”ı seçin.</div>';
-  h += '<div class="tw"><table style="min-width:980px"><thead><tr><th>Firma</th><th>Ülke</th><th>Aşama</th><th>Bağlı üretici</th><th>Satıcı</th><th>Sonraki adım</th><th></th></tr></thead><tbody>';
+  h += '<div class="tw"><table style="min-width:980px"><thead><tr><th>Firma</th><th>Ülke</th><th>Aşama</th><th>Bağlı üretici</th><th>Ekip üyesi</th><th>Sonraki adım</th><th></th></tr></thead><tbody>';
   cs.forEach(function (c) {
     var late = c.nextActionAt && c.nextActionAt <= t, id = esc(c.id);
     h += '<tr><td><button class="namebtn" data-act="open-cus" data-id="' + id + '">' + esc(c.company) + '</button><span class="sub">' + esc([c.contact, c.email].filter(Boolean).join(' · ')) + '</span></td><td>' + esc(c.country || '') + '</td>' +
       '<td><select class="inline" data-chg="cus-stage" data-id="' + id + '" aria-label="Aşama">' + opt(stOpts, c.stage || 'hedef') + '</select></td>' +
       '<td><select class="inline" data-chg="cus-sup" data-id="' + id + '" aria-label="Bağlı üretici">' + opt(spOpts, c.supplierId || '') + '</select></td>' +
-      '<td><select class="inline" data-chg="cus-seller" data-id="' + id + '" aria-label="Satıcı">' + opt(slOpts, c.sellerId || '') + '</select></td>' +
+      '<td><select class="inline" data-chg="cus-seller" data-id="' + id + '" aria-label="Ekip üyesi">' + opt(slOpts, c.sellerId || '') + '</select></td>' +
       '<td>' + (c.nextActionAt ? '<span class="chip ' + (late ? 'bad' : '') + '">' + esc((c.nextAction || 'Takip') + ' · ' + fmtDate(c.nextActionAt)) + '</span>' : '<button class="linkbtn" data-w data-act="todo-edit" data-id="' + id + '">hatırlatma ekle</button>') + '</td>' +
       '<td class="r"><div class="row-btns" style="justify-content:flex-end"><button class="btn sm" data-act="mail-for" data-id="' + id + '">Mail</button><button class="btn sm" data-act="edit-cus" data-id="' + id + '">Düzenle</button></div></td></tr>';
   });
@@ -602,15 +602,15 @@ function vUreticiler() {
       '<div class="links">' + (cat ? '<a class="btn sm" href="' + esc(cat) + '" target="_blank" rel="noopener">Kataloğu aç</a>' : '<span class="chip">Katalog yok</span>') +
       (pl ? '<a class="btn sm" href="' + esc(pl) + '" target="_blank" rel="noopener">Fiyat listesini aç</a>' : '<span class="chip">Fiyat listesi yok</span>') + '</div>' +
       (s.notes ? '<p class="small muted">' + esc(s.notes) + '</p>' : '') +
-      '<div class="foot"><span>Komisyon %' + esc(s.commissionPct || 0) + ' · ' + nc + ' müşteri · ' + no + ' sipariş · ' + arr('catalogs').filter(function (k) { return k.supplierId === s.id; }).length + ' dosya</span><button class="btn sm" data-act="edit-sup" data-id="' + esc(s.id) + '">Düzenle</button></div></div>';
+      '<div class="foot"><span>Komisyon %' + esc(s.commissionPct || 0) + ' · ' + nc + ' müşteri · ' + no + ' sipariş · ' + catEntries().filter(function (k) { return k.supplierId === s.id; }).length + ' katalog</span><button class="btn sm" data-act="edit-sup" data-id="' + esc(s.id) + '">Düzenle</button></div></div>';
   });
   return h + '</div>';
 }
 
 function vSaticilar() {
   var list = arr('sellers').sort(byName), orders = arr('orders');
-  var h = '<div class="head"><h2>Satıcılarım</h2><div class="tools"><button class="btn primary" data-act="new-sel">Satıcı ekle</button></div></div>';
-  if (!list.length) return h + '<div class="empty">Henüz satıcı yok. Ürün verip sizin adınıza satış yapan kişileri ekleyin; yaptıkları satışlardan komisyonunuzdan vereceğiniz pay otomatik hesaplanır.</div>';
+  var h = '<div class="head"><h2>Ekibimiz</h2><div class="tools"><button class="btn primary" data-act="new-sel">Ekip üyesi ekle</button></div></div>';
+  if (!list.length) return h + '<div class="empty">Henüz ekip üyesi yok. Ürün verip sizin adınıza satış yapan kişileri ekleyin; yaptıkları satışlardan komisyonunuzdan vereceğiniz pay otomatik hesaplanır.</div>';
   h += '<div class="sellers">';
   list.forEach(function (x) {
     var mine = orders.filter(function (o) { return o.sellerId === x.id; }).sort(function (a, b) { return (b.orderDate || '') < (a.orderDate || '') ? -1 : 1; });
@@ -639,27 +639,42 @@ function vSaticilar() {
   return h + '</div>';
 }
 
+function catEntries() {
+  var out = arr('catalogs');
+  arr('suppliers').forEach(function (x) {
+    if (https(x.catalogUrl)) out.push({ derived: true, supplierId: x.id, kind: 'katalog', title: 'Katalog bağlantısı', url: x.catalogUrl });
+    if (https(x.priceListUrl)) out.push({ derived: true, supplierId: x.id, kind: 'fiyat', title: 'Fiyat listesi bağlantısı', url: x.priceListUrl });
+  });
+  return out;
+}
+function host(u) { return String(u || '').replace(/^https:\/\//i, '').replace(/^www\./i, '').split('/')[0]; }
 function vKataloglar() {
-  var all = arr('catalogs'), sups = arr('suppliers').sort(byName);
+  var all = catEntries(), sups = arr('suppliers').sort(byName);
   var h = '<div class="head"><h2>Kataloglar</h2><div class="tools">' +
     (all.length ? '<select id="kat-f" class="inline" data-chg="kat-filter" aria-label="Üreticiye göre süz" style="min-height:36px">' + opt([['', 'Tüm üreticiler']].concat(sups.map(function (s) { return [s.id, s.name]; })), kf) + '</select>' : '') +
+    '<button class="btn" data-w data-act="link-new">Bağlantı ekle</button>' +
     (assets ? '<button class="btn primary" data-act="up-open">Katalog yükle</button>' : '') + '</div></div>';
 
   if (upNote) h += '<p class="small muted" style="margin-bottom:12px">' + esc(upNote) + '</p>';
-  if (!all.length) return h + '<div class="empty">Henüz dosya yok. Üretici firmalardan aldığınız PDF katalogları, fiyat listelerini ve deri fotoğraflarını buraya yükleyin. Dosya başına sınır 20 MB.</div>';
+  if (!all.length) return h + '<div class="empty">Henüz katalog yok. PDF katalogları, fiyat listelerini ve deri fotoğraflarını “Katalog yükle” ile (dosya başına en fazla 20 MB), internetteki katalogları “Bağlantı ekle” ile ekleyin.</div>';
   var list = all.filter(function (k) { return !kf || k.supplierId === kf; });
-  var groups = {}; list.forEach(function (k) { (groups[k.supplierId || ''] = groups[k.supplierId || ''] || []).push(k); });
+  var groups = {}; list.forEach(function (k) { var g = sup(k.supplierId) ? k.supplierId : ''; (groups[g] = groups[g] || []).push(k); });
   var keys = Object.keys(groups).sort(function (a, b) { return (supName(a) || 'zzz').localeCompare(supName(b) || 'zzz', 'tr'); });
-  if (!keys.length) return h + '<div class="empty">Bu üretici için dosya yok.</div>';
+  h += '<p class="small muted" style="margin-bottom:10px">' + (list.length === all.length ? all.length + ' katalog' : all.length + ' katalogdan ' + list.length + ' tanesi gösteriliyor') + '</p>';
+  if (!keys.length) return h + '<div class="empty">Bu üretici için katalog yok.</div>';
   h += '<div class="stack">';
   keys.forEach(function (sid) {
     h += '<div class="card"><h3>' + esc(supName(sid) || 'Üretici seçilmemiş') + '</h3><ul class="list">';
     groups[sid].sort(function (a, b) { return (b.uploadedAt || '') < (a.uploadedAt || '') ? -1 : 1; }).forEach(function (k) {
-      var u = k.assetId, pdf = k.contentType === 'application/pdf';
+      var link = https(k.url), pdf = k.contentType === 'application/pdf';
       h += '<li><div class="what"><b>' + esc(k.title || k.fileName || 'Dosya') + '</b> <span class="chip acc">' + esc(lab(CAT_KINDS, k.kind)[1]) + '</span>' +
-        '<div class="small muted">' + (pdf ? 'PDF' : 'Görsel') + ' · ' + esc(fmtSize(k.sizeBytes)) + ' · ' + esc(fmtDate(k.uploadedAt)) + (k.fileName ? ' · ' + esc(k.fileName) : '') + '</div></div>' +
-        '<div class="acts">' + (u ? '<button class="btn sm" data-act="open-cat" data-id="' + esc(k.id) + '">Aç</button>' : '<span class="chip bad">Dosya bulunamadı</span>') +
-        '<button class="btn sm" data-w data-act="cat-edit" data-id="' + esc(k.id) + '">Düzenle</button><button class="btn sm danger" data-act="del-cat" data-id="' + esc(k.id) + '">Sil</button></div></li>';
+        '<div class="small muted">' + (link ? 'Bağlantı · ' + esc(host(link)) + (k.derived ? ' · üretici kartından' : '') :
+          (pdf ? 'PDF' : 'Görsel') + ' · ' + esc(fmtSize(k.sizeBytes)) + ' · ' + esc(fmtDate(k.uploadedAt)) + (k.fileName ? ' · ' + esc(k.fileName) : '')) + '</div></div><div class="acts">';
+      if (link) h += '<a class="btn sm" href="' + esc(link) + '" target="_blank" rel="noopener">Aç</a>';
+      else h += k.assetId ? '<button class="btn sm" data-act="open-cat" data-id="' + esc(k.id) + '">Aç</button>' : '<span class="chip bad">Dosya bulunamadı</span>';
+      if (k.derived) h += '<button class="btn sm" data-act="edit-sup" data-id="' + esc(k.supplierId) + '">Düzenle</button>';
+      else h += '<button class="btn sm" data-w data-act="cat-edit" data-id="' + esc(k.id) + '">Düzenle</button><button class="btn sm danger" data-act="del-cat" data-id="' + esc(k.id) + '">Sil</button>';
+      h += '</div></li>';
     });
     h += '</ul></div>';
   });
@@ -745,12 +760,12 @@ function vSiparisler() {
   Object.keys(tot).forEach(function (c) {
     h += '<div class="card tile"><b class="num">' + esc(money(tot[c].wait, c)) + '</b><span>Bekleyen komisyon (' + esc(c) + ')</span></div><div class="card tile"><b class="num">' + esc(money(tot[c].paid, c)) + '</b><span>Tahsil edilen (' + esc(c) + ')</span></div>';
   });
-  h += '</div><div class="tw"><table style="min-width:980px"><thead><tr><th>Müşteri</th><th>Ürün</th><th class="r">Tutar</th><th class="r">Komisyon</th><th>Satıcı payı</th><th>Durum</th><th>Kargo</th><th>Komisyon alındı</th><th></th></tr></thead><tbody>';
+  h += '</div><div class="tw"><table style="min-width:980px"><thead><tr><th>Müşteri</th><th>Ürün</th><th class="r">Tutar</th><th class="r">Komisyon</th><th>Ekip payı</th><th>Durum</th><th>Kargo</th><th>Komisyon alındı</th><th></th></tr></thead><tbody>';
   list.forEach(function (o) {
     h += '<tr><td><b>' + esc(cusName(o.customerId)) + '</b><span class="sub">' + esc(supName(o.supplierId)) + (o.orderDate ? ' · ' + esc(fmtDate(o.orderDate)) : '') + '</span></td>' +
       '<td>' + esc(o.product || '') + '<span class="sub">' + esc(o.qty || '') + '</span></td><td class="r num">' + esc(money(o.amount, o.currency)) + '</td>' +
       '<td class="r num"><b>' + esc(money(commissionOf(o), o.currency)) + '</b><span class="sub">%' + esc(o.commissionPct || 0) + '</span></td>' +
-      '<td>' + (o.sellerId ? esc(money(sellerCut(o), o.currency)) + '<span class="sub">' + esc(sellerName(o.sellerId) || 'silinmiş satıcı') + ' · ' + (o.sellerPaid ? 'ödendi' : 'ödenmedi') + '</span>' : '<span class="muted">Yok</span>') + '</td>' +
+      '<td>' + (o.sellerId ? esc(money(sellerCut(o), o.currency)) + '<span class="sub">' + esc(sellerName(o.sellerId) || 'silinmiş üye') + ' · ' + (o.sellerPaid ? 'ödendi' : 'ödenmedi') + '</span>' : '<span class="muted">Yok</span>') + '</td>' +
       '<td><select class="inline" data-chg="ord-status" data-id="' + esc(o.id) + '" aria-label="Sipariş durumu">' + opt(ORDER_ST, o.status || 'onay') + '</select></td>' +
       '<td>' + esc(o.carrier || '') + '<span class="sub num">' + esc(o.tracking || '') + '</span></td>' +
       '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (o.commissionPaid ? ' checked' : '') + '> ' + (o.commissionPaid ? 'Alındı' : 'Bekliyor') + '</label></td>' +
@@ -925,7 +940,7 @@ function closeDlg() { if (dlg.open) dlg.close(); formCtx = null; schedule(); }
 var F_CUS = function () { return [
   { k: 'company', label: 'Firma adı', req: true, full: true }, { k: 'country', label: 'Ülke' }, { k: 'contact', label: 'İlgili kişi' },
   { k: 'email', label: 'E-posta', type: 'email' }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'website', label: 'Web sitesi', type: 'url', ph: 'https://' },
-  { k: 'supplierId', label: 'Bağlı üretici', type: 'select', options: supOpts() }, { k: 'sellerId', label: 'Satıcı (varsa)', type: 'select', options: sellerOpts() },
+  { k: 'supplierId', label: 'Bağlı üretici', type: 'select', options: supOpts() }, { k: 'sellerId', label: 'Ekip üyesi (varsa)', type: 'select', options: sellerOpts() },
   { k: 'stage', label: 'Aşama', type: 'select', options: STAGES.map(function (s) { return [s.k, s.t]; }), def: 'hedef' },
   { k: 'nextActionAt', label: 'Sonraki adım tarihi', type: 'date' }, { k: 'nextAction', label: 'Sonraki adım', full: true, ph: 'Örn. takip maili, telefon görüşmesi' },
   { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
@@ -950,8 +965,8 @@ var F_ORD = function () { return [
   { k: 'commissionPct', label: 'Komisyon oranı (%)', type: 'number' }, { k: 'status', label: 'Durum', type: 'select', options: ORDER_ST, def: 'onay' },
   { k: 'carrier', label: 'Kargo / nakliye firması' }, { k: 'tracking', label: 'Takip numarası' }, { k: 'shipDate', label: 'Sevk tarihi', type: 'date' },
   { k: 'commissionPaid', label: 'Komisyon tahsil edildi', type: 'check', full: true },
-  { k: 'sellerId', label: 'Satışı yapan satıcı', type: 'select', options: sellerOpts() }, { k: 'sellerPct', label: 'Satıcı payı (komisyonumun yüzdesi)', type: 'number', ph: 'Boşsa satıcının oranı' },
-  { k: 'sellerPaid', label: 'Satıcının payı ödendi', type: 'check', full: true }, { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
+  { k: 'sellerId', label: 'Satışı yapan ekip üyesi', type: 'select', options: sellerOpts() }, { k: 'sellerPct', label: 'Ekip üyesinin payı (komisyonumun yüzdesi)', type: 'number', ph: 'Boşsa üyenin kendi oranı' },
+  { k: 'sellerPaid', label: 'Ekip üyesinin payı ödendi', type: 'check', full: true }, { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
 var F_SEL = function () { return [
   { k: 'name', label: 'Ad soyad / firma', req: true, full: true }, { k: 'city', label: 'Şehir / ülke' }, { k: 'phone', label: 'Telefon', type: 'tel' },
   { k: 'email', label: 'E-posta', type: 'email' }, { k: 'sharePct', label: 'Komisyonumdan vereceğim pay (%)', type: 'number', ph: 'Örn. 40' },
@@ -959,7 +974,7 @@ var F_SEL = function () { return [
   { k: 'products', label: 'Verdiğim ürünler', full: true, ph: 'Örn. nappa kartela, 2027 katalog, fiyat listesi' }, { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
 function editSeller(id, after) {
   var cur = id ? seller(id) : null;
-  openForm(cur ? 'Satıcıyı düzenle' : 'Satıcı ekle', F_SEL(), cur || {}, function (v) {
+  openForm(cur ? 'Ekip üyesini düzenle' : 'Ekip üyesi ekle', F_SEL(), cur || {}, function (v) {
     var nid = id || newId(); save('sellers', nid, Object.assign({}, cur || { createdAt: today() }, v)); if (after) after(nid);
   }, cur ? function () { remove('sellers', id); } : null);
 }
@@ -998,8 +1013,18 @@ function editTodo(id) {
     patchCustomer(v.customerId, function (x) { x.nextAction = v.nextAction; x.nextActionAt = v.nextActionAt; });
   }, c && c.nextActionAt ? function () { patchCustomer(id, function (x) { x.nextAction = ''; x.nextActionAt = ''; }); } : null);
 }
+var F_LINK = function () { return [
+  { k: 'title', label: 'Başlık', req: true, full: true, ph: 'Örn. 2026 aksesuar kataloğu' }, { k: 'url', label: 'Bağlantı', type: 'url', req: true, full: true, ph: 'https:// ile başlayan adres' },
+  { k: 'supplierId', label: 'Üretici firma', type: 'select', options: supOpts() }, { k: 'kind', label: 'Tür', type: 'select', options: CAT_KINDS, def: 'katalog' }]; };
+function saveLink(id, cur, v) {
+  if (!https(v.url)) { upNote = 'Bağlantı kaydedilmedi: adres https:// ile başlamalı.'; pending = false; schedule(); return; }
+  upNote = ''; save('catalogs', id || newId(), Object.assign({}, cur || { uploadedAt: today() }, v));
+}
 function editCatalog(id) {
-  var cur = S.catalogs[id]; if (!cur) return;
+  var cur = id ? S.catalogs[id] : null;
+  if (!id) return openForm('Katalog bağlantısı ekle', F_LINK(), { supplierId: kf }, function (v) { saveLink(null, null, v); });
+  if (!cur) return;
+  if (cur.url) return openForm('Bağlantıyı düzenle', F_LINK(), cur, function (v) { saveLink(id, cur, v); });
   openForm('Dosya bilgilerini düzenle', F_CAT(), cur, function (v) { save('catalogs', id, Object.assign({}, cur, v)); });
 }
 function editCustomer(id, after) {
@@ -1051,7 +1076,7 @@ function openCustomer(id) {
   var h = '<div class="dlg-h"><div><h3>' + esc(c.company) + '</h3><div class="small muted">' + esc([c.country, c.contact].filter(Boolean).join(' · ')) + '</div></div><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div><div class="dlg-b">' +
     '<div class="fgrid"><div class="full"><label for="d-stage">Aşama</label><select id="d-stage" data-chg="cus-stage" data-id="' + esc(id) + '">' + opt(STAGES.map(function (s) { return [s.k, s.t]; }), c.stage || 'hedef') + '</select></div>' +
     '<div><label for="d-sup">Bağlı üretici</label><select id="d-sup" data-chg="cus-sup" data-id="' + esc(id) + '">' + opt(supOpts().concat([['__new', '+ Yeni üretici ekle…']]), c.supplierId || '') + '</select></div>' +
-    '<div><label for="d-sel">Satıcı</label><select id="d-sel" data-chg="cus-seller" data-id="' + esc(id) + '">' + opt(sellerOpts().concat([['__new', '+ Yeni satıcı ekle…']]), c.sellerId || '') + '</select></div></div>' +
+    '<div><label for="d-sel">Ekip üyesi</label><select id="d-sel" data-chg="cus-seller" data-id="' + esc(id) + '">' + opt(sellerOpts().concat([['__new', '+ Yeni ekip üyesi ekle…']]), c.sellerId || '') + '</select></div></div>' +
     '<dl class="kv">' +
     (c.email ? '<dt>E-posta</dt><dd>' + esc(c.email) + '</dd>' : '') + (c.phone ? '<dt>Telefon</dt><dd class="num">' + esc(c.phone) + '</dd>' : '') +
     (web ? '<dt>Web</dt><dd><a href="' + esc(web) + '" target="_blank" rel="noopener">' + esc(web.replace(/^https:\/\//, '')) + '</a></dd>' : '') +
@@ -1089,6 +1114,7 @@ document.addEventListener('click', function (e) {
   if (act === 'todo-edit') return editTodo(id);
   if (act === 'todo-done') return patchCustomer(id, function (c) { logTo(c, 'not', 'Tamamlandı: ' + (c.nextAction || 'takip')); c.nextAction = ''; c.nextActionAt = ''; c.lastContactAt = today(); });
   if (act === 'cat-edit') return editCatalog(id);
+  if (act === 'link-new') return editCatalog();
   if (act === 'hist-del' || act === 'hist-edit') {
     var hi = Number(b.getAttribute('data-i')), hc = cus(id); if (!hc || !(hc.history || [])[hi]) return;
     if (act === 'hist-del') {
