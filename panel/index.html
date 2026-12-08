@@ -226,6 +226,13 @@ body.ro [data-w] { display: none; }
 .pays { list-style: none; padding: 0; display: grid; }
 .pays li { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; font-size: 14px; }
 .pays li:first-child { border-top: 0; }
+.partner + .partner { margin-top: 16px; }
+.partner .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.partner .nums div { background: var(--bg); border-radius: 6px; padding: 10px 12px; }
+.partner .nums b { display: block; font-family: var(--display); font-size: 22px; }
+.partner .nums span { font-size: 12px; color: var(--muted); }
+.partner .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 12px -16px -16px; }
+@media (max-width: 560px) { .partner .nums { grid-template-columns: minmax(0, 1fr); } }
 .sec-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 12px; }
 @media (max-width: 900px) { .fin-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
@@ -290,7 +297,7 @@ td .row-btns { flex-wrap: nowrap; }
       <a href="#numuneler">Numuneler</a>
       <a href="#siparisler">Siparişler</a>
       <a href="#finans">Finans</a>
-      <a href="#kullanicilar" id="tab-users" hidden>Kullanıcılar</a>
+      <a href="#partnerler">Partnerlerimiz</a>
     </nav>
     <div class="status" id="status" title=""><i></i><span>Bağlanıyor</span></div>
     <div class="who"><span id="who-name"></span><button class="btn sm" data-act="pw-change">Şifre</button><button class="btn sm" data-act="logout">Çıkış</button></div>
@@ -316,17 +323,18 @@ var ORDER_ST = [['onay', 'Onaylandı', ''], ['uretim', 'Üretimde', 'warn'], ['k
 var CURR = ['EUR', 'USD', 'GBP', 'TRY'];
 var MAIL_TYPES = [['intro', 'İlk tanıtım'], ['followup', 'Takip (cevap gelmedi)'], ['sample', 'Numune sonrası'], ['offer', 'Fiyat teklifi']];
 var LANGS = [['en', 'İngilizce', 'English'], ['de', 'Almanca', 'German'], ['it', 'İtalyanca', 'Italian'], ['fr', 'Fransızca', 'French'], ['es', 'İspanyolca', 'Spanish'], ['tr', 'Türkçe', 'Turkish']];
-var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs', 'templates', 'mails', 'sellers', 'receivables', 'expenses'];
+var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs', 'templates', 'mails', 'sellers', 'receivables', 'expenses', 'partners', 'partnerMoves'];
 var PAY_METHODS = [['havale', 'Havale / EFT'], ['nakit', 'Nakit'], ['kart', 'Kredi kartı'], ['diger', 'Diğer']];
 var EXP_CATS = [['kargo', 'Numune ve kargo'], ['ekip', 'Ekip ödemesi'], ['seyahat', 'Seyahat ve görüşme'], ['ofis', 'Ofis ve yazılım'], ['diger', 'Diğer']];
 var CAT_KINDS = [['katalog', 'Katalog'], ['fiyat', 'Fiyat listesi'], ['foto', 'Deri fotoğrafı'], ['diger', 'Diğer']];
 var FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-var TABS = ['ozet', 'musteriler', 'ureticiler', 'saticilar', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'finans', 'kullanicilar'];
+var TABS = ['ozet', 'musteriler', 'ureticiler', 'saticilar', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'finans', 'partnerler'];
+var MOVE_TYPES = [['avans', 'Avans / ön ödeme aldım'], ['hakedis', 'Hakediş (satış komisyonum)'], ['tahsilat', 'Ödeme aldım (avans değil)'], ['iade', 'Avans iadesi yaptım']];
 var ROLES = [['editor', 'Düzenleyebilir'], ['viewer', 'Sadece görüntüler'], ['admin', 'Yönetici']];
 var SB_URL = 'https://jtztmzjgozehapbgjzbq.supabase.co', SB_KEY = 'sb_publishable_HM3UjybqItOJf2LtdXKcIA_Iyh5T_te', MAIL_DOMAIN = '@deripanel.local';
 
 /* ---------- State ---------- */
-var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, templates: {}, mails: {}, sellers: {}, receivables: {}, expenses: {}, profile: {} };
+var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, templates: {}, mails: {}, sellers: {}, receivables: {}, expenses: {}, partners: {}, partnerMoves: {}, profile: {} };
 var loaded = {}, ready = false, db = null, sample = null, assets = null;
 var sb = window.supabase.createClient(SB_URL, SB_KEY);
 var me = null, role = null, canWrite = false, U = [], uNote = '', writes = 0;
@@ -443,7 +451,7 @@ function render() {
   oz.innerHTML = 'Özet' + (due ? '<span class="cnt">' + due + '</span>' : '');
   if (!ready) { view.innerHTML = '<p class="muted">Veriler yükleniyor…</p>'; return; }
   var fresh = t !== lastTab; lastTab = t;
-  view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, finans: vFinans, kullanicilar: vKullanicilar })[t]();
+  view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, finans: vFinans, partnerler: vPartnerler, kullanicilar: vKullanicilar })[t]();
   if (fresh) playIn();
 }
 var inTimer = 0;
@@ -476,25 +484,58 @@ function dueList() {
 }
 function commissionOf(o) { return (Number(o.amount) || 0) * (Number(o.commissionPct) || 0) / 100; }
 function commissionTotals() {
-  var t = {};
+  var t = {}, rm = {}; recList().forEach(function (r) { if (r.src === 'order') rm[r.id] = r; });
   arr('orders').forEach(function (o) {
     var c = o.currency || 'EUR'; t[c] = t[c] || { wait: 0, paid: 0, sellerDue: 0, sellerPaid: 0 };
-    var pd = Math.min(sumPay(payOf(o)), commissionOf(o)); t[c].paid += pd; t[c].wait += commissionOf(o) - pd;
+    var rr = rm[o.id], pd = rr ? Math.min(rr.paid, rr.amount) : 0; t[c].paid += pd; t[c].wait += commissionOf(o) - pd;
     if (o.sellerPaid) t[c].sellerPaid += sellerCut(o); else t[c].sellerDue += sellerCut(o);
   });
   return t;
 }
+function partner(id) { return S.partners[id] || null; }
+function partnerCalc(pid) {
+  var p = partner(pid); if (!p) return null;
+  var cur = p.currency || 'USD', rows = [];
+  arr('partnerMoves').forEach(function (m) { if (m.partnerId === pid) rows.push({ kind: m.type || 'avans', date: m.date || '', amount: Number(m.amount) || 0, note: m.note || '', id: m.id, src: 'move' }); });
+  if (p.supplierId) arr('orders').forEach(function (o) {
+    if (o.supplierId !== p.supplierId || (o.currency || 'EUR') !== cur || !(commissionOf(o) > 0)) return;
+    var d = o.orderDate || o.createdAt || '';
+    rows.push({ kind: 'hakedis', date: d, amount: commissionOf(o), note: 'Satış komisyonu: ' + (o.product || 'sipariş') + ' (' + cusName(o.customerId) + ')', id: o.id, src: 'order', direct: sumPay(payOf(o)) });
+    payOf(o).forEach(function (pp) { rows.push({ kind: 'tahsilat', date: pp.date || d, amount: Number(pp.amount) || 0, note: 'Siparişte girilen tahsilat' + (pp.note ? ': ' + pp.note : ''), id: o.id, src: 'orderpay', direct: true }); });
+  });
+  var rank = { avans: 0, tahsilat: 0, iade: 1, hakedis: 2 };
+  rows.sort(function (a, b) { return a.date === b.date ? rank[a.kind] - rank[b.kind] : (a.date < b.date ? -1 : 1); });
+  var pool = 0, dues = [], bal = 0, recv = 0, earn = 0, alloc = {};
+  function settle() { for (var i = 0; i < dues.length && pool > 0.005; i++) { var d = dues[i]; if (d.need > 0.005) { var c = Math.min(pool, d.need); d.need -= c; pool -= c; } } }
+  rows.forEach(function (r) {
+    if (r.kind === 'hakedis') { earn += r.amount; bal -= r.amount; var need = Math.max(0, r.amount - (r.direct || 0)); r.due = { need: need, base: need }; dues.push(r.due); settle(); }
+    else { var sg = r.kind === 'iade' ? -1 : 1; recv += sg * r.amount; bal += sg * r.amount; if (!r.direct) { pool += sg * r.amount; settle(); } }
+    r.bal = Math.round(bal * 100) / 100;
+  });
+  rows.forEach(function (r) { if (r.due) alloc[r.src + ':' + r.id] = Math.round((r.due.base - r.due.need) * 100) / 100; });
+  return { p: p, cur: cur, rows: rows, recv: recv, earn: earn, bal: Math.round(bal * 100) / 100, alloc: alloc };
+}
+function partnerAllocs() {
+  var all = {}; Object.keys(S.partners).forEach(function (pid) { var c = partnerCalc(pid); if (c) Object.keys(c.alloc).forEach(function (k) { if (!(k in all)) all[k] = c.alloc[k]; }); });
+  return all;
+}
+function advPay(x) { return x > 0.005 ? [{ id: 'avans', date: '', amount: x, method: '', note: 'Partner avansından düşüldü' }] : []; }
 function payOf(o) {
   if (Array.isArray(o.commPayments)) return o.commPayments;
   return o.commissionPaid ? [{ id: 'auto', date: o.orderDate || o.createdAt || today(), amount: commissionOf(o), method: '', note: 'Tahsil edildi olarak işaretlendi' }] : [];
 }
 function sumPay(list) { return (list || []).reduce(function (a, p) { return a + (Number(p.amount) || 0); }, 0); }
 function recList() {
+  var al = partnerAllocs();
   var out = arr('orders').filter(function (o) { return commissionOf(o) > 0; }).map(function (o) {
-    return { src: 'order', id: o.id, supplierId: o.supplierId || '', party: supName(o.supplierId), title: 'Komisyon: ' + (o.product || 'sipariş') + ' (' + cusName(o.customerId) + ')', amount: commissionOf(o), currency: o.currency || 'EUR', date: o.orderDate || '', dueDate: o.commDue || '', payments: payOf(o), notes: '' };
+    return { src: 'order', id: o.id, supplierId: o.supplierId || '', party: supName(o.supplierId), title: 'Komisyon: ' + (o.product || 'sipariş') + ' (' + cusName(o.customerId) + ')', amount: commissionOf(o), currency: o.currency || 'EUR', date: o.orderDate || '', dueDate: o.commDue || '', payments: payOf(o).concat(advPay(al['order:' + o.id] || 0)), notes: '' };
   }).concat(arr('receivables').map(function (r) {
     return { src: 'rec', id: r.id, supplierId: r.supplierId || '', party: supName(r.supplierId) || r.party || '', title: r.title || '', amount: Number(r.amount) || 0, currency: r.currency || 'EUR', date: r.date || '', dueDate: r.dueDate || '', payments: r.payments || [], notes: r.notes || '', example: r.example };
   }));
+  arr('partnerMoves').forEach(function (m) {
+    var pt = partner(m.partnerId); if (m.type !== 'hakedis' || !pt) return;
+    out.push({ src: 'pmove', id: m.id, supplierId: pt.supplierId || '', party: pt.name || '', title: 'Hakediş: ' + (m.note || 'satış'), amount: Number(m.amount) || 0, currency: pt.currency || 'USD', date: m.date || '', dueDate: '', payments: advPay(al['move:' + m.id] || 0), notes: '' });
+  });
   out.forEach(function (r) {
     r.paid = sumPay(r.payments); r.left = Math.round((r.amount - r.paid) * 100) / 100;
     r.st = r.left <= 0.005 ? ['Tamamlandı', 'good'] : (r.dueDate && r.dueDate < today()) ? ['Gecikti', 'bad'] : r.paid > 0 ? ['Kısmi tahsilat', 'warn'] : ['Bekliyor', ''];
@@ -504,12 +545,14 @@ function recList() {
 }
 function getRec(src, id) { var l = recList(); for (var i = 0; i < l.length; i++) if (l[i].src === src && l[i].id === id) return l[i]; return null; }
 function setPayments(src, id, list) {
-  if (src === 'order') { var o = S.orders[id]; if (!o) return Promise.resolve(); var c = commissionOf(o); return save('orders', id, Object.assign({}, o, { commPayments: list, commissionPaid: c > 0 && sumPay(list) >= c - 0.005 })); }
+  if (src === 'order') { var o = S.orders[id]; if (!o) return Promise.resolve(); var c = commissionOf(o); list = list.filter(function (x) { return x.id !== 'avans'; }); return save('orders', id, Object.assign({}, o, { commPayments: list, commissionPaid: c > 0 && sumPay(list) + (partnerAllocs()['order:' + id] || 0) >= c - 0.005 })); }
+  if (src === 'pmove') return Promise.resolve();
   var r = S.receivables[id]; if (!r) return Promise.resolve();
   return save('receivables', id, Object.assign({}, r, { payments: list }));
 }
 function finTotals() {
-  var t = {}, g = function (c) { return t[c] = t[c] || { total: 0, paid: 0, left: 0, late: 0, exp: 0, team: 0 }; };
+  var t = {}, g = function (c) { return t[c] = t[c] || { total: 0, paid: 0, left: 0, late: 0, exp: 0, team: 0, adv: 0 }; };
+  Object.keys(S.partners).forEach(function (pid) { var pc = partnerCalc(pid); if (pc && pc.bal > 0.005) g(pc.cur).adv += pc.bal; });
   recList().forEach(function (r) { var x = g(r.currency); x.total += r.amount; x.paid += r.paid; if (r.open) { x.left += r.left; if (r.st[1] === 'bad') x.late += r.left; } });
   arr('expenses').forEach(function (e) { g(e.currency || 'EUR').exp += Number(e.amount) || 0; });
   arr('orders').forEach(function (o) { if (o.sellerPaid) g(o.currency || 'EUR').team += sellerCut(o); });
@@ -802,7 +845,7 @@ function vSiparisler() {
   var list = arr('orders').sort(function (a, b) { return (b.orderDate || '') < (a.orderDate || '') ? -1 : 1; });
   var h = '<div class="head"><h2>Siparişler ve komisyon</h2><div class="tools"><button class="btn primary" data-act="new-ord">Sipariş ekle</button></div></div>';
   if (!list.length) return h + '<div class="empty">Henüz sipariş yok. Müşteri sipariş verdiğinde tutarı ve komisyon oranını girin, komisyonunuz otomatik hesaplanır.</div>';
-  var tot = commissionTotals();
+  var tot = commissionTotals(), rmap = {}; recList().forEach(function (r) { if (r.src === 'order') rmap[r.id] = r; });
   h += '<div class="tiles">';
   Object.keys(tot).forEach(function (c) {
     h += '<div class="card tile"><b class="num">' + esc(money(tot[c].wait, c)) + '</b><span>Bekleyen komisyon (' + esc(c) + ')</span></div><div class="card tile"><b class="num">' + esc(money(tot[c].paid, c)) + '</b><span>Tahsil edilen (' + esc(c) + ')</span></div>';
@@ -815,7 +858,7 @@ function vSiparisler() {
       '<td>' + (o.sellerId ? esc(money(sellerCut(o), o.currency)) + '<span class="sub">' + esc(sellerName(o.sellerId) || 'silinmiş üye') + ' · ' + (o.sellerPaid ? 'ödendi' : 'ödenmedi') + '</span>' : '<span class="muted">Yok</span>') + '</td>' +
       '<td><select class="inline" data-chg="ord-status" data-id="' + esc(o.id) + '" aria-label="Sipariş durumu">' + opt(ORDER_ST, o.status || 'onay') + '</select></td>' +
       '<td>' + esc(o.carrier || '') + '<span class="sub num">' + esc(o.tracking || '') + '</span></td>' +
-      '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (o.commissionPaid ? ' checked' : '') + '> ' + (o.commissionPaid ? 'Alındı' : sumPay(payOf(o)) > 0 ? 'Kısmi: ' + esc(money2(sumPay(payOf(o)), o.currency)) : 'Bekliyor') + '</label><button class="linkbtn" data-act="rec-open" data-src="order" data-id="' + esc(o.id) + '">tahsilatlar</button></td>' +
+      '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (rmap[o.id] && !rmap[o.id].open ? ' checked' : '') + '> ' + (!rmap[o.id] ? 'Komisyon yok' : !rmap[o.id].open ? 'Alındı' : rmap[o.id].paid > 0 ? 'Kısmi: ' + esc(money2(rmap[o.id].paid, o.currency)) : 'Bekliyor') + '</label><button class="linkbtn" data-act="rec-open" data-src="order" data-id="' + esc(o.id) + '">tahsilatlar</button></td>' +
       '<td class="r"><button class="btn sm" data-act="edit-ord" data-id="' + esc(o.id) + '">Düzenle</button></td></tr>';
   });
   return h + '</tbody></table></div>';
@@ -826,13 +869,13 @@ function vFinans() {
   var h = '<div class="head"><h2>Finans</h2><div class="tools"><button class="btn" data-w data-act="exp-new">Gider ekle</button><button class="btn primary" data-w data-act="rec-new">Alacak ekle</button></div></div>';
   if (!all.length && !arr('expenses').length) return h + '<div class="empty">Henüz finans kaydı yok. Firmalardan alacağınız tutarları “Alacak ekle” ile girin; para geldikçe tahsilat ekleyin, kalan tutar kendiliğinden hesaplanır. Sipariş komisyonlarınız buraya otomatik düşer.</div>';
   curs.forEach(function (c) {
-    var x = tot[c], net = x.paid - x.exp - x.team;
+    var x = tot[c], net = x.paid + x.adv - x.exp - x.team;
     h += '<div class="fin-cur">' + esc(c) + '</div><div class="fin-row">' +
       '<div class="card tile"><b class="num">' + esc(money2(x.total, c)) + '</b><span>Toplam alacak</span></div>' +
-      '<div class="card tile"><b class="num" style="color:var(--good)">' + esc(money2(x.paid, c)) + '</b><span>Tahsil edilen</span></div>' +
+      '<div class="card tile"><b class="num" style="color:var(--good)">' + esc(money2(x.paid, c)) + '</b><span>Tahsil edilen' + (x.adv > 0.005 ? ' · ayrıca ' + esc(money2(x.adv, c)) + ' açık avans' : '') + '</span></div>' +
       '<div class="card tile"><b class="num">' + esc(money2(x.left, c)) + '</b><span>Kalan alacak' + (x.late > 0.005 ? ' · <span style="color:var(--bad)">' + esc(money2(x.late, c)) + ' gecikmiş</span>' : '') + '</span></div>' +
       '<div class="card tile"><b class="num">' + esc(money2(x.exp + x.team, c)) + '</b><span>Giderler' + (x.team > 0.005 ? ' (ekibe ' + esc(money2(x.team, c)) + ')' : '') + '</span></div>' +
-      '<div class="card tile"><b class="num" style="color:' + (net < 0 ? 'var(--bad)' : 'var(--ink)') + '">' + esc(money2(net, c)) + '</b><span>Net (tahsil edilen − giderler)</span></div></div>';
+      '<div class="card tile"><b class="num" style="color:' + (net < 0 ? 'var(--bad)' : 'var(--ink)') + '">' + esc(money2(net, c)) + '</b><span>Net (elinize geçen − giderler)</span></div></div>';
   });
 
   var supIds = {}; all.forEach(function (r) { if (r.supplierId && sup(r.supplierId)) supIds[r.supplierId] = 1; });
@@ -847,7 +890,7 @@ function vFinans() {
     list.forEach(function (r) {
       var pct = r.amount > 0 ? Math.max(0, Math.min(100, Math.round(r.paid / r.amount * 100))) : 0, a = ' data-src="' + r.src + '" data-id="' + esc(r.id) + '"';
       h += '<tr><td><b>' + esc(r.party || 'Firma girilmedi') + '</b><span class="sub">' + esc(fmtDate(r.date)) + '</span></td>' +
-        '<td><button class="namebtn" style="font-weight:500" data-act="rec-open"' + a + '>' + esc(r.title || 'Alacak') + '</button>' + (r.src === 'order' ? '<span class="sub">Siparişten otomatik</span>' : '') + '</td>' +
+        '<td><button class="namebtn" style="font-weight:500" data-act="rec-open"' + a + '>' + esc(r.title || 'Alacak') + '</button>' + (r.src === 'order' ? '<span class="sub">Siparişten otomatik</span>' : r.src === 'pmove' ? '<span class="sub">Partner hesabından</span>' : '') + '</td>' +
         '<td class="r num">' + esc(money2(r.amount, r.currency)) + '</td><td class="r num">' + esc(money2(r.paid, r.currency)) + '<div class="prog"><i style="width:' + pct + '%"></i></div></td>' +
         '<td class="r num"><b>' + esc(money2(Math.max(0, r.left), r.currency)) + '</b>' + (r.left < -0.005 ? '<span class="sub">' + esc(money2(-r.left, r.currency)) + ' fazla</span>' : '') + '</td>' +
         '<td class="num">' + esc(fmtDate(r.dueDate) || '') + '</td><td><span class="chip ' + r.st[1] + '">' + r.st[0] + '</span></td>' +
@@ -886,14 +929,14 @@ function openRec(src, id) {
     '<dl class="kv"><dt>Toplam tutar</dt><dd class="num">' + esc(money2(r.amount, r.currency)) + '</dd><dt>Tahsil edilen</dt><dd class="num">' + esc(money2(r.paid, r.currency)) + '</dd>' +
     '<dt>Kalan</dt><dd class="num"><b>' + esc(money2(Math.max(0, r.left), r.currency)) + '</b></dd>' + (r.dueDate ? '<dt>Vade</dt><dd>' + esc(fmtDate(r.dueDate)) + '</dd>' : '') + '<dt>Durum</dt><dd><span class="chip ' + r.st[1] + '">' + r.st[0] + '</span></dd></dl>' +
     (r.notes ? '<p class="small">' + esc(r.notes) + '</p>' : '') +
-    '<div class="row-btns"><button class="btn sm primary" data-w data-act="pay-new"' + a + '>Tahsilat ekle</button><button class="btn sm" data-w data-act="' + (src === 'order' ? 'edit-ord' : 'rec-edit') + '" data-id="' + esc(id) + '">' + (src === 'order' ? 'Siparişi düzenle' : 'Alacağı düzenle') + '</button></div>' +
+    '<div class="row-btns"><button class="btn sm primary" data-w data-act="pay-new"' + a + '>Tahsilat ekle</button><button class="btn sm" data-w data-act="' + (src === 'order' ? 'edit-ord' : src === 'pmove' ? 'move-edit' : 'rec-edit') + '" data-id="' + esc(id) + '">' + (src === 'order' ? 'Siparişi düzenle' : src === 'pmove' ? 'Hakedişi düzenle' : 'Alacağı düzenle') + '</button></div>' +
     '<div><h3 style="margin-bottom:8px">Tahsilatlar</h3>';
   if (!r.payments.length) h += '<p class="muted small">Henüz tahsilat girilmedi.</p>';
   else {
     h += '<ul class="pays">';
     r.payments.slice().sort(function (x, y) { return (y.date || '') < (x.date || '') ? -1 : 1; }).forEach(function (p) {
       h += '<li><time class="muted small">' + esc(fmtDate(p.date)) + '</time><span><b class="num">' + esc(money2(p.amount, r.currency)) + '</b> <span class="small muted">' + esc([p.method ? lab(PAY_METHODS, p.method)[1] : '', p.note].filter(Boolean).join(' · ')) + '</span></span>' +
-        '<span class="mini" data-w><button class="linkbtn" data-act="pay-edit"' + a + ' data-p="' + esc(p.id) + '">düzenle</button><button class="linkbtn" data-act="pay-del"' + a + ' data-p="' + esc(p.id) + '">sil</button></span></li>';
+        (p.id === 'avans' ? '<span class="small muted">Partnerlerimiz bölümünden</span>' : '<span class="mini" data-w><button class="linkbtn" data-act="pay-edit"' + a + ' data-p="' + esc(p.id) + '">düzenle</button><button class="linkbtn" data-act="pay-del"' + a + ' data-p="' + esc(p.id) + '">sil</button></span>') + '</li>';
     });
     h += '</ul>';
   }
@@ -930,13 +973,72 @@ function editExpense(id) {
 }
 function editPayment(src, id, pid) {
   var r = getRec(src, id); if (!r) return;
-  var list = r.payments.filter(function (p) { return p.id !== 'auto'; }).concat(r.payments.filter(function (p) { return p.id === 'auto'; }).map(function (p) { return Object.assign({}, p, { id: newId() }); }));
+  if (src === 'pmove') return editMove(null, { partnerId: (S.partnerMoves[id] || {}).partnerId, type: 'tahsilat', amount: r.left > 0 ? r.left : '' });
+  var list = r.payments.filter(function (p) { return p.id !== 'auto' && p.id !== 'avans'; }).concat(r.payments.filter(function (p) { return p.id === 'auto'; }).map(function (p) { return Object.assign({}, p, { id: newId() }); }));
   var cur = null; if (pid) { cur = pid === 'auto' ? list[list.length - 1] : list.filter(function (p) { return p.id === pid; })[0]; if (!cur) return; }
   var back = function () { setTimeout(function () { if (tab() === 'finans' || tab() === 'siparisler') openRec(src, id); }, 80); };
   openForm(cur ? 'Tahsilatı düzenle' : 'Tahsilat ekle', F_PAY, cur || { date: today(), amount: r.left > 0 ? r.left : '' }, function (v) {
     var nl = cur ? list.map(function (p) { return p.id === cur.id ? Object.assign({}, p, v) : p; }) : list.concat([Object.assign({ id: newId() }, v)]);
     setPayments(src, id, nl).then(back);
   }, cur ? function () { setPayments(src, id, list.filter(function (p) { return p.id !== cur.id; })).then(back); } : null);
+}
+
+function balTxt(b, cur) { return b > 0.005 ? money2(b, cur) + ' açık avans' : b < -0.005 ? money2(-b, cur) + ' alacağınız var' : 'Hesap kapalı'; }
+function vPartnerler() {
+  var list = arr('partners').sort(byName);
+  var h = '<div class="head"><h2>Partnerlerimiz</h2><div class="tools"><button class="btn primary" data-act="new-par">Partner ekle</button></div></div>';
+  if (!list.length) return h + '<div class="empty">Henüz partner yok. Size avans ya da ön ödeme yapan firmaları ekleyin. Aldığınız avansları girersiniz; satış oldukça hakedişiniz avanstan düşülür ve kalan bakiye kendiliğinden hesaplanır.</div>';
+  var lbl = { avans: ['Avans', 'info'], tahsilat: ['Ödeme', 'good'], iade: ['Avans iadesi', 'bad'], hakedis: ['Hakediş', 'acc'] };
+  list.forEach(function (x) {
+    var c = partnerCalc(x.id), cur = c.cur, pid = esc(x.id);
+    h += '<div class="card partner"><div class="head" style="margin-bottom:4px"><h3>' + esc(x.name) + '</h3><span class="chip ' + (c.bal > 0.005 ? 'warn' : c.bal < -0.005 ? 'good' : '') + '">' + esc(balTxt(c.bal, cur)) + '</span></div>' +
+      '<div class="small muted">' + esc([sup(x.supplierId) ? 'Bağlı üretici: ' + supName(x.supplierId) : '', x.contact, x.phone, x.email].filter(Boolean).join(' · ') || 'İletişim bilgisi girilmedi') + '</div>' +
+      '<div class="nums"><div><b class="num">' + esc(money2(c.recv, cur)) + '</b><span>Aldığınız avans ve ödemeler</span></div><div><b class="num">' + esc(money2(c.earn, cur)) + '</b><span>Hakedişiniz (satışlardan)</span></div>' +
+      '<div><b class="num" style="color:' + (c.bal > 0.005 ? 'var(--warn)' : c.bal < -0.005 ? 'var(--good)' : 'var(--ink)') + '">' + esc(money2(Math.abs(c.bal), cur)) + '</b><span>' + (c.bal > 0.005 ? 'Açık avans: sonraki hakedişlerden düşülecek' : c.bal < -0.005 ? 'Firmadan alacağınız' : 'Bakiye yok') + '</span></div></div>' +
+      (x.notes ? '<p class="small muted" style="margin-bottom:10px">' + esc(x.notes) + '</p>' : '') +
+      '<div class="row-btns"><button class="btn sm primary" data-w data-act="move-new" data-id="' + pid + '" data-t="avans">Avans ekle</button><button class="btn sm" data-w data-act="move-new" data-id="' + pid + '" data-t="hakedis">Hakediş ekle</button>' +
+      '<button class="btn sm" data-w data-act="move-new" data-id="' + pid + '" data-t="tahsilat">Ödeme ekle</button><button class="btn sm" data-act="edit-par" data-id="' + pid + '">Düzenle</button></div>';
+    if (c.rows.length) {
+      h += '<div class="tw"><table style="min-width:760px"><thead><tr><th>Tarih</th><th>İşlem</th><th>Açıklama</th><th class="r">Aldığınız</th><th class="r">Hakediş</th><th class="r">Bakiye</th><th></th></tr></thead><tbody>';
+      c.rows.slice().reverse().forEach(function (r) {
+        var isE = r.kind === 'hakedis', got = c.alloc[r.src + ':' + r.id];
+        h += '<tr><td class="num">' + esc(fmtDate(r.date)) + '</td><td><span class="chip ' + lbl[r.kind][1] + '">' + lbl[r.kind][0] + '</span></td>' +
+          '<td>' + esc(r.note || '') + (isE ? '<span class="sub">' + (r.due.need <= 0.005 ? 'Tamamı karşılandı' : esc(money2(r.due.need, cur)) + ' henüz karşılanmadı') + (got > 0.005 ? ' · ' + esc(money2(got, cur)) + ' avanstan düşüldü' : '') + '</span>' : '') + '</td>' +
+          '<td class="r num">' + (isE ? '' : (r.kind === 'iade' ? '−' : '') + esc(money2(r.amount, cur))) + '</td><td class="r num">' + (isE ? esc(money2(r.amount, cur)) : '') + '</td>' +
+          '<td class="r num"><b>' + esc(balTxt(r.bal, cur)) + '</b></td>' +
+          '<td class="r">' + (r.src === 'move' ? '<button class="btn sm" data-act="move-edit" data-id="' + esc(r.id) + '" data-w>Düzenle</button>' : '<button class="btn sm" data-act="edit-ord" data-id="' + esc(r.id) + '">Sipariş</button>') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '</div>';
+  });
+  return h;
+}
+var F_PAR = function () { return [
+  { k: 'name', label: 'Partner firma adı', req: true, full: true },
+  { k: 'supplierId', label: 'Bağlı üretici', type: 'select', options: supOpts() }, { k: 'currency', label: 'Para birimi', type: 'select', options: CURR.map(function (c) { return [c, c]; }), def: 'USD' },
+  { k: '_h', type: 'help', label: 'Üretici seçerseniz o firmanın siparişlerinden doğan komisyonlarınız (aynı para biriminde) bu hesaba hakediş olarak kendiliğinden düşer.' },
+  { k: 'contact', label: 'İlgili kişi' }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'email', label: 'E-posta', type: 'email', full: true },
+  { k: 'notes', label: 'Notlar (anlaşma şartları vb.)', type: 'textarea', full: true }]; };
+var F_MOVE = function () { return [
+  { k: 'partnerId', label: 'Partner', type: 'select', options: arr('partners').sort(byName).map(function (x) { return [x.id, x.name]; }), req: true, full: true },
+  { k: 'type', label: 'İşlem', type: 'select', options: MOVE_TYPES, def: 'avans', full: true },
+  { k: 'date', label: 'Tarih', type: 'date', req: true, def: today() }, { k: 'amount', label: 'Tutar', type: 'number', req: true },
+  { k: 'note', label: 'Açıklama', full: true, ph: 'Örn. Aralık avansı, X firmasına satış' }]; };
+function editPartner(id) {
+  var cur = id ? partner(id) : null;
+  openForm(cur ? 'Partneri düzenle' : 'Partner ekle', F_PAR(), cur || {}, function (v) {
+    delete v._h; save('partners', id || newId(), Object.assign({}, cur || { createdAt: today() }, v));
+  }, cur ? function () {
+    var jobs = arr('partnerMoves').filter(function (m) { return m.partnerId === id; }).map(function (m) { return m.id; });
+    (function next() { var j = jobs.shift(); if (!j) return remove('partners', id); remove('partnerMoves', j).then(next); })();
+  } : null);
+}
+function editMove(id, preset) {
+  var cur = id ? S.partnerMoves[id] : null;
+  openForm(cur ? 'İşlemi düzenle' : 'İşlem ekle', F_MOVE(), cur || preset || {}, function (v) {
+    save('partnerMoves', id || newId(), Object.assign({}, cur || { createdAt: today() }, v));
+  }, cur ? function () { remove('partnerMoves', id); } : null);
 }
 
 function tplOpts() { return MAIL_TYPES.concat(arr('templates').sort(byName).map(function (t) { return ['c:' + t.id, t.name || 'Adsız şablon']; })); }
@@ -1227,11 +1329,11 @@ function editOrder(id, preset) {
     var od = Object.assign({}, cur || { createdAt: today() }, v), was = !!(cur && cur.commissionPaid);
     if (v.commissionPaid !== was || !Array.isArray(od.commPayments)) {
       var pl = v.commissionPaid ? payOf(cur || {}).filter(function (p) { return p.id !== 'auto'; }) : (v.commissionPaid === was ? payOf(cur || {}).filter(function (p) { return p.id !== 'auto'; }) : []);
-      var lf = commissionOf(od) - sumPay(pl);
+      var lf = commissionOf(od) - sumPay(pl) - (id ? (partnerAllocs()['order:' + id] || 0) : 0);
       if (v.commissionPaid && lf > 0.005) pl = pl.concat([{ id: newId(), date: today(), amount: Math.round(lf * 100) / 100, method: '', note: 'Tahsil edildi olarak işaretlendi' }]);
       od.commPayments = pl;
     }
-    od.commissionPaid = commissionOf(od) > 0 && sumPay(od.commPayments) >= commissionOf(od) - 0.005;
+    od.commissionPaid = commissionOf(od) > 0 && sumPay(od.commPayments) + (id ? (partnerAllocs()['order:' + id] || 0) : 0) >= commissionOf(od) - 0.005;
     save('orders', id || newId('orders'), od);
     if (!cur) patchCustomer(v.customerId, function (c) {
       logTo(c, 'siparis', 'Sipariş: ' + v.product + ' (' + money(v.amount, v.currency) + ')');
@@ -1271,6 +1373,10 @@ document.addEventListener('click', function (e) {
   if (act === 'new-cus') return editCustomer();
   if (act === 'edit-cus') return editCustomer(id);
   if (act === 'open-cus') return openCustomer(id);
+  if (act === 'new-par') return editPartner();
+  if (act === 'edit-par') return editPartner(id);
+  if (act === 'move-new') return editMove(null, { partnerId: id, type: b.getAttribute('data-t') || 'avans' });
+  if (act === 'move-edit') return editMove(id);
   if (act === 'rec-new') return editRec();
   if (act === 'rec-edit') return editRec(id);
   if (act === 'rec-open') return openRec(b.getAttribute('data-src'), id);
@@ -1281,7 +1387,7 @@ document.addEventListener('click', function (e) {
   if (act === 'pay-del') {
     if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'emin misiniz?'; return; }
     var ps = b.getAttribute('data-src'), pr = getRec(ps, id), pp = b.getAttribute('data-p'); if (!pr) return;
-    return setPayments(ps, id, pr.payments.filter(function (p) { return p.id !== pp; })).then(function () { setTimeout(function () { openRec(ps, id); }, 80); });
+    return setPayments(ps, id, pr.payments.filter(function (p) { return p.id !== pp && p.id !== 'avans'; })).then(function () { setTimeout(function () { openRec(ps, id); }, 80); });
   }
   if (act === 'cus-view') { cv = id === 'pano' ? 'pano' : 'liste'; try { localStorage.setItem('dp-cv', cv); } catch (x) {} pending = false; return render(); }
   if (act === 'new-sel') return editSeller();
@@ -1401,7 +1507,7 @@ document.addEventListener('change', function (e) {
   if (k === 'ord-status') { el.blur(); var o = S.orders[id]; if (o) save('orders', id, Object.assign({}, o, { status: el.value })); return; }
   if (k === 'ord-paid') {
     el.blur(); var o2 = S.orders[id]; if (!o2) return;
-    var pl = el.checked ? payOf(o2).filter(function (p) { return p.id !== 'auto'; }) : [], lf = commissionOf(o2) - sumPay(pl);
+    var pl = el.checked ? payOf(o2).filter(function (p) { return p.id !== 'auto'; }) : [], lf = commissionOf(o2) - sumPay(pl) - (partnerAllocs()['order:' + id] || 0);
     if (el.checked && lf > 0.005) pl = pl.concat([{ id: newId(), date: today(), amount: Math.round(lf * 100) / 100, method: '', note: 'Tahsil edildi olarak işaretlendi' }]);
     setPayments('order', id, pl); return;
   }
@@ -1442,7 +1548,6 @@ function enter(session) {
     role = r.data.role; canWrite = role !== 'viewer'; assets = canWrite ? fileStore : null;
     document.body.classList.toggle('ro', !canWrite);
     document.getElementById('who-name').textContent = r.data.username;
-    document.getElementById('tab-users').hidden = role !== 'admin';
     hideBoot(); lastTab = null;
     elApp.hidden = false; elApp.classList.add('entering'); setTimeout(function () { elApp.classList.remove('entering'); }, 700);
     if (!elLogin.hidden) { elLogin.classList.add('leaving'); setTimeout(function () { elLogin.hidden = true; elLogin.classList.remove('leaving'); }, 380); }
