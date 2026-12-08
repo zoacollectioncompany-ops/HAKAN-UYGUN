@@ -218,6 +218,16 @@ body.ro [data-act^="new-"], body.ro [data-act^="edit-"], body.ro [data-act="up-o
 body.ro [data-act="ord-for"], body.ro [data-act="add-note"], body.ro [data-act="m-sent"], body.ro [data-act="wipe-examples"], body.ro [data-act="profile"], body.ro #d-note { display: none; }
 body.ro [data-chg]:not([data-chg="kat-filter"]) { pointer-events: none; }
 body.ro [data-w] { display: none; }
+.fin-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.fin-row .tile b { font-size: 24px; }
+.fin-cur { font-family: var(--display); font-weight: 600; font-size: 14px; color: var(--muted); margin: 4px 0 8px; }
+.prog { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; margin-top: 6px; min-width: 90px; }
+.prog i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+.pays { list-style: none; padding: 0; display: grid; }
+.pays li { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; font-size: 14px; }
+.pays li:first-child { border-top: 0; }
+.sec-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 12px; }
+@media (max-width: 900px) { .fin-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
 .seg button { border: 0; background: none; min-height: 34px; padding: 0 12px; cursor: pointer; font-weight: 500; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
@@ -279,6 +289,7 @@ td .row-btns { flex-wrap: nowrap; }
       <a href="#mail">Mail hazırla</a>
       <a href="#numuneler">Numuneler</a>
       <a href="#siparisler">Siparişler</a>
+      <a href="#finans">Finans</a>
       <a href="#kullanicilar" id="tab-users" hidden>Kullanıcılar</a>
     </nav>
     <div class="status" id="status" title=""><i></i><span>Bağlanıyor</span></div>
@@ -305,20 +316,23 @@ var ORDER_ST = [['onay', 'Onaylandı', ''], ['uretim', 'Üretimde', 'warn'], ['k
 var CURR = ['EUR', 'USD', 'GBP', 'TRY'];
 var MAIL_TYPES = [['intro', 'İlk tanıtım'], ['followup', 'Takip (cevap gelmedi)'], ['sample', 'Numune sonrası'], ['offer', 'Fiyat teklifi']];
 var LANGS = [['en', 'İngilizce', 'English'], ['de', 'Almanca', 'German'], ['it', 'İtalyanca', 'Italian'], ['fr', 'Fransızca', 'French'], ['es', 'İspanyolca', 'Spanish'], ['tr', 'Türkçe', 'Turkish']];
-var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs', 'templates', 'mails', 'sellers'];
+var COLS = ['suppliers', 'customers', 'samples', 'orders', 'catalogs', 'templates', 'mails', 'sellers', 'receivables', 'expenses'];
+var PAY_METHODS = [['havale', 'Havale / EFT'], ['nakit', 'Nakit'], ['kart', 'Kredi kartı'], ['diger', 'Diğer']];
+var EXP_CATS = [['kargo', 'Numune ve kargo'], ['ekip', 'Ekip ödemesi'], ['seyahat', 'Seyahat ve görüşme'], ['ofis', 'Ofis ve yazılım'], ['diger', 'Diğer']];
 var CAT_KINDS = [['katalog', 'Katalog'], ['fiyat', 'Fiyat listesi'], ['foto', 'Deri fotoğrafı'], ['diger', 'Diğer']];
 var FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-var TABS = ['ozet', 'musteriler', 'ureticiler', 'saticilar', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'kullanicilar'];
+var TABS = ['ozet', 'musteriler', 'ureticiler', 'saticilar', 'kataloglar', 'mail', 'numuneler', 'siparisler', 'finans', 'kullanicilar'];
 var ROLES = [['editor', 'Düzenleyebilir'], ['viewer', 'Sadece görüntüler'], ['admin', 'Yönetici']];
 var SB_URL = 'https://jtztmzjgozehapbgjzbq.supabase.co', SB_KEY = 'sb_publishable_HM3UjybqItOJf2LtdXKcIA_Iyh5T_te', MAIL_DOMAIN = '@deripanel.local';
 
 /* ---------- State ---------- */
-var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, templates: {}, mails: {}, sellers: {}, profile: {} };
+var S = { suppliers: {}, customers: {}, samples: {}, orders: {}, catalogs: {}, templates: {}, mails: {}, sellers: {}, receivables: {}, expenses: {}, profile: {} };
 var loaded = {}, ready = false, db = null, sample = null, assets = null;
 var sb = window.supabase.createClient(SB_URL, SB_KEY);
 var me = null, role = null, canWrite = false, U = [], uNote = '', writes = 0;
 var cv = 'liste', sf = '';                     // customer view mode, stage filter
 try { cv = localStorage.getItem('dp-cv') === 'pano' ? 'pano' : 'liste'; } catch (e) {}
+var ff = 'acik', fsup = '';                    // finance filters
 var kf = '', upNote = '';                     // catalog filter, upload message
 var view = document.getElementById('view'), dlg = document.getElementById('dlg');
 var q = '';                                   // customer search
@@ -334,6 +348,7 @@ function addDays(s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate(
 function daysSince(s) { if (!s) return null; return Math.round((new Date(today() + 'T12:00:00') - new Date(s.slice(0, 10) + 'T12:00:00')) / 864e5); }
 function fmtDate(s) { if (!s) return ''; var d = new Date(s.slice(0, 10) + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }); }
 function money(n, cur) { n = Number(n) || 0; try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: 0 }).format(n); } catch (e) { return n + ' ' + (cur || ''); } }
+function money2(n, cur) { n = Number(n) || 0; try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: Math.round(n * 100) % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(n); } catch (e) { return n + ' ' + (cur || ''); } }
 function opt(list, val) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
 function stage(k) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].k === k) return STAGES[i]; return STAGES[0]; }
 function lab(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i]; return list[0]; }
@@ -428,7 +443,7 @@ function render() {
   oz.innerHTML = 'Özet' + (due ? '<span class="cnt">' + due + '</span>' : '');
   if (!ready) { view.innerHTML = '<p class="muted">Veriler yükleniyor…</p>'; return; }
   var fresh = t !== lastTab; lastTab = t;
-  view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, kullanicilar: vKullanicilar })[t]();
+  view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, finans: vFinans, kullanicilar: vKullanicilar })[t]();
   if (fresh) playIn();
 }
 var inTimer = 0;
@@ -464,11 +479,43 @@ function commissionTotals() {
   var t = {};
   arr('orders').forEach(function (o) {
     var c = o.currency || 'EUR'; t[c] = t[c] || { wait: 0, paid: 0, sellerDue: 0, sellerPaid: 0 };
-    if (o.commissionPaid) t[c].paid += commissionOf(o); else t[c].wait += commissionOf(o);
+    var pd = Math.min(sumPay(payOf(o)), commissionOf(o)); t[c].paid += pd; t[c].wait += commissionOf(o) - pd;
     if (o.sellerPaid) t[c].sellerPaid += sellerCut(o); else t[c].sellerDue += sellerCut(o);
   });
   return t;
 }
+function payOf(o) {
+  if (Array.isArray(o.commPayments)) return o.commPayments;
+  return o.commissionPaid ? [{ id: 'auto', date: o.orderDate || o.createdAt || today(), amount: commissionOf(o), method: '', note: 'Tahsil edildi olarak işaretlendi' }] : [];
+}
+function sumPay(list) { return (list || []).reduce(function (a, p) { return a + (Number(p.amount) || 0); }, 0); }
+function recList() {
+  var out = arr('orders').filter(function (o) { return commissionOf(o) > 0; }).map(function (o) {
+    return { src: 'order', id: o.id, supplierId: o.supplierId || '', party: supName(o.supplierId), title: 'Komisyon: ' + (o.product || 'sipariş') + ' (' + cusName(o.customerId) + ')', amount: commissionOf(o), currency: o.currency || 'EUR', date: o.orderDate || '', dueDate: o.commDue || '', payments: payOf(o), notes: '' };
+  }).concat(arr('receivables').map(function (r) {
+    return { src: 'rec', id: r.id, supplierId: r.supplierId || '', party: supName(r.supplierId) || r.party || '', title: r.title || '', amount: Number(r.amount) || 0, currency: r.currency || 'EUR', date: r.date || '', dueDate: r.dueDate || '', payments: r.payments || [], notes: r.notes || '', example: r.example };
+  }));
+  out.forEach(function (r) {
+    r.paid = sumPay(r.payments); r.left = Math.round((r.amount - r.paid) * 100) / 100;
+    r.st = r.left <= 0.005 ? ['Tamamlandı', 'good'] : (r.dueDate && r.dueDate < today()) ? ['Gecikti', 'bad'] : r.paid > 0 ? ['Kısmi tahsilat', 'warn'] : ['Bekliyor', ''];
+    r.open = r.left > 0.005;
+  });
+  return out;
+}
+function getRec(src, id) { var l = recList(); for (var i = 0; i < l.length; i++) if (l[i].src === src && l[i].id === id) return l[i]; return null; }
+function setPayments(src, id, list) {
+  if (src === 'order') { var o = S.orders[id]; if (!o) return Promise.resolve(); var c = commissionOf(o); return save('orders', id, Object.assign({}, o, { commPayments: list, commissionPaid: c > 0 && sumPay(list) >= c - 0.005 })); }
+  var r = S.receivables[id]; if (!r) return Promise.resolve();
+  return save('receivables', id, Object.assign({}, r, { payments: list }));
+}
+function finTotals() {
+  var t = {}, g = function (c) { return t[c] = t[c] || { total: 0, paid: 0, left: 0, late: 0, exp: 0, team: 0 }; };
+  recList().forEach(function (r) { var x = g(r.currency); x.total += r.amount; x.paid += r.paid; if (r.open) { x.left += r.left; if (r.st[1] === 'bad') x.late += r.left; } });
+  arr('expenses').forEach(function (e) { g(e.currency || 'EUR').exp += Number(e.amount) || 0; });
+  arr('orders').forEach(function (o) { if (o.sellerPaid) g(o.currency || 'EUR').team += sellerCut(o); });
+  return t;
+}
+function remainTxt() { var t = finTotals(), k = Object.keys(t).filter(function (c) { return t[c].left > 0.005; }); return k.length ? k.map(function (c) { return money(t[c].left, c); }).join(' + ') : '0'; }
 function hasExamples() { return COLS.some(function (col) { return arr(col).some(function (d) { return d.example; }); }); }
 
 /* ---------- Views ---------- */
@@ -489,7 +536,7 @@ function vOzet() {
     '<div class="card tile"><b class="num">' + active.length + '</b><span>Aktif müşteri</span></div>' +
     '<div class="card tile"><b class="num">' + late.length + '</b><span>Bugün yapılacak takip</span></div>' +
     '<div class="card tile"><b class="num">' + transit.length + '</b><span>Yoldaki gönderi</span></div>' +
-    '<div class="card tile"><b class="num">' + esc(waitTxt) + '</b><span>Bekleyen komisyon</span></div></div>';
+    '<div class="card tile"><b class="num">' + esc(remainTxt()) + '</b><span>Kalan alacak</span></div></div>';
 
   h += '<div class="grid2"><div class="stack">';
   h += '<div class="card"><div class="head" style="margin-bottom:12px"><h3>Yapılacaklar</h3><button class="btn sm" data-w data-act="todo-new">Hatırlatma ekle</button></div>';
@@ -768,10 +815,128 @@ function vSiparisler() {
       '<td>' + (o.sellerId ? esc(money(sellerCut(o), o.currency)) + '<span class="sub">' + esc(sellerName(o.sellerId) || 'silinmiş üye') + ' · ' + (o.sellerPaid ? 'ödendi' : 'ödenmedi') + '</span>' : '<span class="muted">Yok</span>') + '</td>' +
       '<td><select class="inline" data-chg="ord-status" data-id="' + esc(o.id) + '" aria-label="Sipariş durumu">' + opt(ORDER_ST, o.status || 'onay') + '</select></td>' +
       '<td>' + esc(o.carrier || '') + '<span class="sub num">' + esc(o.tracking || '') + '</span></td>' +
-      '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (o.commissionPaid ? ' checked' : '') + '> ' + (o.commissionPaid ? 'Alındı' : 'Bekliyor') + '</label></td>' +
+      '<td><label class="check"><input type="checkbox" data-chg="ord-paid" data-id="' + esc(o.id) + '"' + (o.commissionPaid ? ' checked' : '') + '> ' + (o.commissionPaid ? 'Alındı' : sumPay(payOf(o)) > 0 ? 'Kısmi: ' + esc(money2(sumPay(payOf(o)), o.currency)) : 'Bekliyor') + '</label><button class="linkbtn" data-act="rec-open" data-src="order" data-id="' + esc(o.id) + '">tahsilatlar</button></td>' +
       '<td class="r"><button class="btn sm" data-act="edit-ord" data-id="' + esc(o.id) + '">Düzenle</button></td></tr>';
   });
   return h + '</tbody></table></div>';
+}
+
+function vFinans() {
+  var all = recList(), tot = finTotals(), curs = Object.keys(tot).sort();
+  var h = '<div class="head"><h2>Finans</h2><div class="tools"><button class="btn" data-w data-act="exp-new">Gider ekle</button><button class="btn primary" data-w data-act="rec-new">Alacak ekle</button></div></div>';
+  if (!all.length && !arr('expenses').length) return h + '<div class="empty">Henüz finans kaydı yok. Firmalardan alacağınız tutarları “Alacak ekle” ile girin; para geldikçe tahsilat ekleyin, kalan tutar kendiliğinden hesaplanır. Sipariş komisyonlarınız buraya otomatik düşer.</div>';
+  curs.forEach(function (c) {
+    var x = tot[c], net = x.paid - x.exp - x.team;
+    h += '<div class="fin-cur">' + esc(c) + '</div><div class="fin-row">' +
+      '<div class="card tile"><b class="num">' + esc(money2(x.total, c)) + '</b><span>Toplam alacak</span></div>' +
+      '<div class="card tile"><b class="num" style="color:var(--good)">' + esc(money2(x.paid, c)) + '</b><span>Tahsil edilen</span></div>' +
+      '<div class="card tile"><b class="num">' + esc(money2(x.left, c)) + '</b><span>Kalan alacak' + (x.late > 0.005 ? ' · <span style="color:var(--bad)">' + esc(money2(x.late, c)) + ' gecikmiş</span>' : '') + '</span></div>' +
+      '<div class="card tile"><b class="num">' + esc(money2(x.exp + x.team, c)) + '</b><span>Giderler' + (x.team > 0.005 ? ' (ekibe ' + esc(money2(x.team, c)) + ')' : '') + '</span></div>' +
+      '<div class="card tile"><b class="num" style="color:' + (net < 0 ? 'var(--bad)' : 'var(--ink)') + '">' + esc(money2(net, c)) + '</b><span>Net (tahsil edilen − giderler)</span></div></div>';
+  });
+
+  var supIds = {}; all.forEach(function (r) { if (r.supplierId && sup(r.supplierId)) supIds[r.supplierId] = 1; });
+  var list = all.filter(function (r) { return (ff === 'acik' ? r.open : ff === 'tamam' ? !r.open : ff === 'gecik' ? r.st[1] === 'bad' : true) && (!fsup || r.supplierId === fsup); })
+    .sort(function (a, b) { return (a.open === b.open) ? ((b.date || '') < (a.date || '') ? -1 : 1) : (a.open ? -1 : 1); });
+  h += '<div class="sec-h"><h3>Alacaklar ve tahsilatlar</h3><div class="tools" style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select class="inline" data-chg="fin-filter" aria-label="Duruma göre süz" style="min-height:34px">' + opt([['acik', 'Açık alacaklar'], ['gecik', 'Gecikenler'], ['tamam', 'Tamamlananlar'], ['hepsi', 'Tümü']], ff) + '</select>' +
+    '<select class="inline" data-chg="fin-sup" aria-label="Firmaya göre süz" style="min-height:34px">' + opt([['', 'Tüm firmalar']].concat(Object.keys(supIds).map(function (i) { return [i, supName(i)]; })), fsup) + '</select></div></div>';
+  if (!list.length) h += '<div class="empty">' + (all.length ? 'Bu süzgece uyan alacak yok.' : 'Henüz alacak kaydı yok.') + '</div>';
+  else {
+    h += '<div class="tw"><table style="min-width:980px"><thead><tr><th>Firma</th><th>Açıklama</th><th class="r">Tutar</th><th class="r">Tahsil edilen</th><th class="r">Kalan</th><th>Vade</th><th>Durum</th><th></th></tr></thead><tbody>';
+    list.forEach(function (r) {
+      var pct = r.amount > 0 ? Math.max(0, Math.min(100, Math.round(r.paid / r.amount * 100))) : 0, a = ' data-src="' + r.src + '" data-id="' + esc(r.id) + '"';
+      h += '<tr><td><b>' + esc(r.party || 'Firma girilmedi') + '</b><span class="sub">' + esc(fmtDate(r.date)) + '</span></td>' +
+        '<td><button class="namebtn" style="font-weight:500" data-act="rec-open"' + a + '>' + esc(r.title || 'Alacak') + '</button>' + (r.src === 'order' ? '<span class="sub">Siparişten otomatik</span>' : '') + '</td>' +
+        '<td class="r num">' + esc(money2(r.amount, r.currency)) + '</td><td class="r num">' + esc(money2(r.paid, r.currency)) + '<div class="prog"><i style="width:' + pct + '%"></i></div></td>' +
+        '<td class="r num"><b>' + esc(money2(Math.max(0, r.left), r.currency)) + '</b>' + (r.left < -0.005 ? '<span class="sub">' + esc(money2(-r.left, r.currency)) + ' fazla</span>' : '') + '</td>' +
+        '<td class="num">' + esc(fmtDate(r.dueDate) || '') + '</td><td><span class="chip ' + r.st[1] + '">' + r.st[0] + '</span></td>' +
+        '<td class="r"><div class="row-btns" style="justify-content:flex-end">' + (r.open ? '<button class="btn sm primary" data-w data-act="pay-new"' + a + '>Tahsilat ekle</button>' : '') + '<button class="btn sm" data-act="rec-open"' + a + '>Detay</button></div></td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  var by = {};
+  all.forEach(function (r) { var k = (r.party || 'Firma girilmedi') + '|' + r.currency; by[k] = by[k] || { party: r.party || 'Firma girilmedi', cur: r.currency, total: 0, paid: 0, left: 0, n: 0 }; by[k].total += r.amount; by[k].paid += r.paid; by[k].left += Math.max(0, r.left); by[k].n++; });
+  var firms = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.left - a.left; });
+  if (firms.length) {
+    h += '<div class="sec-h"><h3>Firma bazında durum</h3></div><div class="tw"><table style="min-width:640px"><thead><tr><th>Firma</th><th class="r">Toplam alacak</th><th class="r">Tahsil edilen</th><th class="r">Kalan</th><th class="r">Kayıt</th></tr></thead><tbody>';
+    firms.forEach(function (f) { h += '<tr><td><b>' + esc(f.party) + '</b></td><td class="r num">' + esc(money2(f.total, f.cur)) + '</td><td class="r num">' + esc(money2(f.paid, f.cur)) + '</td><td class="r num"><b>' + esc(money2(f.left, f.cur)) + '</b></td><td class="r num">' + f.n + '</td></tr>'; });
+    h += '</tbody></table></div>';
+  }
+
+  var exps = arr('expenses').sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; });
+  h += '<div class="sec-h"><h3>Giderler</h3><button class="btn sm" data-w data-act="exp-new">Gider ekle</button></div>';
+  if (!exps.length) h += '<div class="empty">Henüz gider yok. Numune kargosu, seyahat gibi masraflarınızı ekleyin; net kazancınız yukarıda hesaplanır.</div>';
+  else {
+    h += '<div class="tw"><table style="min-width:640px"><thead><tr><th>Tarih</th><th>Açıklama</th><th>Tür</th><th class="r">Tutar</th><th></th></tr></thead><tbody>';
+    exps.forEach(function (e) {
+      h += '<tr><td class="num">' + esc(fmtDate(e.date)) + '</td><td><b>' + esc(e.title || '') + '</b><span class="sub">' + esc([supName(e.supplierId), e.notes].filter(Boolean).join(' · ')) + '</span></td><td>' + esc(lab(EXP_CATS, e.category)[1]) + '</td><td class="r num">' + esc(money2(e.amount, e.currency)) + '</td>' +
+        '<td class="r"><button class="btn sm" data-act="edit-exp" data-id="' + esc(e.id) + '">Düzenle</button></td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  return h;
+}
+function openRec(src, id) {
+  var r = getRec(src, id); if (!r) return;
+  formCtx = null;
+  var a = ' data-src="' + src + '" data-id="' + esc(id) + '"';
+  var h = '<div class="dlg-h"><div><h3>' + esc(r.title || 'Alacak') + '</h3><div class="small muted">' + esc(r.party || 'Firma girilmedi') + (r.src === 'order' ? ' · siparişten otomatik' : '') + '</div></div><button type="button" class="x" data-act="close" aria-label="Kapat">×</button></div><div class="dlg-b">' +
+    '<dl class="kv"><dt>Toplam tutar</dt><dd class="num">' + esc(money2(r.amount, r.currency)) + '</dd><dt>Tahsil edilen</dt><dd class="num">' + esc(money2(r.paid, r.currency)) + '</dd>' +
+    '<dt>Kalan</dt><dd class="num"><b>' + esc(money2(Math.max(0, r.left), r.currency)) + '</b></dd>' + (r.dueDate ? '<dt>Vade</dt><dd>' + esc(fmtDate(r.dueDate)) + '</dd>' : '') + '<dt>Durum</dt><dd><span class="chip ' + r.st[1] + '">' + r.st[0] + '</span></dd></dl>' +
+    (r.notes ? '<p class="small">' + esc(r.notes) + '</p>' : '') +
+    '<div class="row-btns"><button class="btn sm primary" data-w data-act="pay-new"' + a + '>Tahsilat ekle</button><button class="btn sm" data-w data-act="' + (src === 'order' ? 'edit-ord' : 'rec-edit') + '" data-id="' + esc(id) + '">' + (src === 'order' ? 'Siparişi düzenle' : 'Alacağı düzenle') + '</button></div>' +
+    '<div><h3 style="margin-bottom:8px">Tahsilatlar</h3>';
+  if (!r.payments.length) h += '<p class="muted small">Henüz tahsilat girilmedi.</p>';
+  else {
+    h += '<ul class="pays">';
+    r.payments.slice().sort(function (x, y) { return (y.date || '') < (x.date || '') ? -1 : 1; }).forEach(function (p) {
+      h += '<li><time class="muted small">' + esc(fmtDate(p.date)) + '</time><span><b class="num">' + esc(money2(p.amount, r.currency)) + '</b> <span class="small muted">' + esc([p.method ? lab(PAY_METHODS, p.method)[1] : '', p.note].filter(Boolean).join(' · ')) + '</span></span>' +
+        '<span class="mini" data-w><button class="linkbtn" data-act="pay-edit"' + a + ' data-p="' + esc(p.id) + '">düzenle</button><button class="linkbtn" data-act="pay-del"' + a + ' data-p="' + esc(p.id) + '">sil</button></span></li>';
+    });
+    h += '</ul>';
+  }
+  dlg.innerHTML = h + '</div></div>';
+  if (!dlg.open) dlg.showModal();
+}
+var F_PAY = [
+  { k: 'date', label: 'Tahsilat tarihi', type: 'date', req: true }, { k: 'amount', label: 'Alınan tutar', type: 'number', req: true },
+  { k: 'method', label: 'Ödeme şekli', type: 'select', options: [['', 'Belirtilmedi']].concat(PAY_METHODS) }, { k: 'note', label: 'Not', ph: 'Örn. 1. taksit, dekont no' }];
+var F_REC = function (isNew) { var f = [
+  { k: 'supplierId', label: 'Firma (üreticilerden)', type: 'select', options: supOpts() }, { k: 'party', label: 'Firma adı (listede yoksa)', ph: 'Elle yazın' },
+  { k: 'title', label: 'Açıklama', req: true, full: true, ph: 'Örn. Kasım ayı komisyonu' },
+  { k: 'amount', label: 'Almam gereken toplam tutar', type: 'number', req: true }, { k: 'currency', label: 'Para birimi', type: 'select', options: CURR.map(function (c) { return [c, c]; }), def: 'USD' },
+  { k: 'date', label: 'Tarih', type: 'date', def: today() }, { k: 'dueDate', label: 'Vade (ödenmesi gereken tarih)', type: 'date' }];
+  if (isNew) f.push({ k: 'paidNow', label: 'Şimdiye kadar aldığım tutar', type: 'number', ph: 'Henüz almadıysanız boş bırakın' }, { k: '_h', type: 'help', label: 'Kalan tutar kendiliğinden hesaplanır. Sonraki ödemeleri “Tahsilat ekle” ile girersiniz.' });
+  f.push({ k: 'notes', label: 'Notlar', type: 'textarea', full: true }); return f; };
+var F_EXP = function () { return [
+  { k: 'title', label: 'Açıklama', req: true, full: true, ph: 'Örn. DHL numune gönderimi' }, { k: 'date', label: 'Tarih', type: 'date', def: today(), req: true },
+  { k: 'category', label: 'Tür', type: 'select', options: EXP_CATS, def: 'kargo' }, { k: 'amount', label: 'Tutar', type: 'number', req: true },
+  { k: 'currency', label: 'Para birimi', type: 'select', options: CURR.map(function (c) { return [c, c]; }), def: 'USD' }, { k: 'supplierId', label: 'İlgili firma (varsa)', type: 'select', options: supOpts() },
+  { k: 'notes', label: 'Notlar', type: 'textarea', full: true }]; };
+function editRec(id) {
+  var cur = id ? S.receivables[id] : null;
+  openForm(cur ? 'Alacağı düzenle' : 'Alacak ekle', F_REC(!cur), cur || { supplierId: fsup }, function (v) {
+    var first = v.paidNow; delete v.paidNow; delete v._h;
+    var d = Object.assign({}, cur || { createdAt: today(), payments: [] }, v);
+    if (!cur && Number(first) > 0) d.payments = [{ id: newId(), date: v.date || today(), amount: Number(first), method: '', note: 'İlk tahsilat' }];
+    save('receivables', id || newId(), d);
+  }, cur ? function () { remove('receivables', id); } : null);
+}
+function editExpense(id) {
+  var cur = id ? S.expenses[id] : null;
+  openForm(cur ? 'Gideri düzenle' : 'Gider ekle', F_EXP(), cur || {}, function (v) { save('expenses', id || newId(), Object.assign({}, cur || { createdAt: today() }, v)); }, cur ? function () { remove('expenses', id); } : null);
+}
+function editPayment(src, id, pid) {
+  var r = getRec(src, id); if (!r) return;
+  var list = r.payments.filter(function (p) { return p.id !== 'auto'; }).concat(r.payments.filter(function (p) { return p.id === 'auto'; }).map(function (p) { return Object.assign({}, p, { id: newId() }); }));
+  var cur = null; if (pid) { cur = pid === 'auto' ? list[list.length - 1] : list.filter(function (p) { return p.id === pid; })[0]; if (!cur) return; }
+  var back = function () { setTimeout(function () { if (tab() === 'finans' || tab() === 'siparisler') openRec(src, id); }, 80); };
+  openForm(cur ? 'Tahsilatı düzenle' : 'Tahsilat ekle', F_PAY, cur || { date: today(), amount: r.left > 0 ? r.left : '' }, function (v) {
+    var nl = cur ? list.map(function (p) { return p.id === cur.id ? Object.assign({}, p, v) : p; }) : list.concat([Object.assign({ id: newId() }, v)]);
+    setPayments(src, id, nl).then(back);
+  }, cur ? function () { setPayments(src, id, list.filter(function (p) { return p.id !== cur.id; })).then(back); } : null);
 }
 
 function tplOpts() { return MAIL_TYPES.concat(arr('templates').sort(byName).map(function (t) { return ['c:' + t.id, t.name || 'Adsız şablon']; })); }
@@ -1059,7 +1224,15 @@ function editOrder(id, preset) {
     if (v.commissionPct === '' && sup(v.supplierId)) v.commissionPct = Number(sup(v.supplierId).commissionPct) || 0;
     if (v.sellerId && v.sellerPct === '' && seller(v.sellerId)) v.sellerPct = Number(seller(v.sellerId).sharePct) || 0;
     if (!v.sellerId) { v.sellerPct = ''; v.sellerPaid = false; }
-    save('orders', id || newId('orders'), Object.assign({}, cur || { createdAt: today() }, v));
+    var od = Object.assign({}, cur || { createdAt: today() }, v), was = !!(cur && cur.commissionPaid);
+    if (v.commissionPaid !== was || !Array.isArray(od.commPayments)) {
+      var pl = v.commissionPaid ? payOf(cur || {}).filter(function (p) { return p.id !== 'auto'; }) : (v.commissionPaid === was ? payOf(cur || {}).filter(function (p) { return p.id !== 'auto'; }) : []);
+      var lf = commissionOf(od) - sumPay(pl);
+      if (v.commissionPaid && lf > 0.005) pl = pl.concat([{ id: newId(), date: today(), amount: Math.round(lf * 100) / 100, method: '', note: 'Tahsil edildi olarak işaretlendi' }]);
+      od.commPayments = pl;
+    }
+    od.commissionPaid = commissionOf(od) > 0 && sumPay(od.commPayments) >= commissionOf(od) - 0.005;
+    save('orders', id || newId('orders'), od);
     if (!cur) patchCustomer(v.customerId, function (c) {
       logTo(c, 'siparis', 'Sipariş: ' + v.product + ' (' + money(v.amount, v.currency) + ')');
       if (c.stage !== 'kayip') c.stage = 'siparis';
@@ -1098,6 +1271,18 @@ document.addEventListener('click', function (e) {
   if (act === 'new-cus') return editCustomer();
   if (act === 'edit-cus') return editCustomer(id);
   if (act === 'open-cus') return openCustomer(id);
+  if (act === 'rec-new') return editRec();
+  if (act === 'rec-edit') return editRec(id);
+  if (act === 'rec-open') return openRec(b.getAttribute('data-src'), id);
+  if (act === 'exp-new') return editExpense();
+  if (act === 'edit-exp') return editExpense(id);
+  if (act === 'pay-new') return editPayment(b.getAttribute('data-src'), id);
+  if (act === 'pay-edit') return editPayment(b.getAttribute('data-src'), id, b.getAttribute('data-p'));
+  if (act === 'pay-del') {
+    if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'emin misiniz?'; return; }
+    var ps = b.getAttribute('data-src'), pr = getRec(ps, id), pp = b.getAttribute('data-p'); if (!pr) return;
+    return setPayments(ps, id, pr.payments.filter(function (p) { return p.id !== pp; })).then(function () { setTimeout(function () { openRec(ps, id); }, 80); });
+  }
   if (act === 'cus-view') { cv = id === 'pano' ? 'pano' : 'liste'; try { localStorage.setItem('dp-cv', cv); } catch (x) {} pending = false; return render(); }
   if (act === 'new-sel') return editSeller();
   if (act === 'edit-sel') return editSeller(id);
@@ -1214,7 +1399,14 @@ document.addEventListener('change', function (e) {
   if (k === 'kat-filter') { kf = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'sam-status') { el.blur(); var s = S.samples[id]; if (s) save('samples', id, Object.assign({}, s, { status: el.value })); return; }
   if (k === 'ord-status') { el.blur(); var o = S.orders[id]; if (o) save('orders', id, Object.assign({}, o, { status: el.value })); return; }
-  if (k === 'ord-paid') { el.blur(); var o2 = S.orders[id]; if (o2) save('orders', id, Object.assign({}, o2, { commissionPaid: el.checked })); return; }
+  if (k === 'ord-paid') {
+    el.blur(); var o2 = S.orders[id]; if (!o2) return;
+    var pl = el.checked ? payOf(o2).filter(function (p) { return p.id !== 'auto'; }) : [], lf = commissionOf(o2) - sumPay(pl);
+    if (el.checked && lf > 0.005) pl = pl.concat([{ id: newId(), date: today(), amount: Math.round(lf * 100) / 100, method: '', note: 'Tahsil edildi olarak işaretlendi' }]);
+    setPayments('order', id, pl); return;
+  }
+  if (k === 'fin-filter') { ff = el.value; el.blur(); pending = false; render(); return; }
+  if (k === 'fin-sup') { fsup = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'cus-filter') { sf = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'ord-seller-paid') { el.blur(); var o3 = S.orders[id]; if (o3) save('orders', id, Object.assign({}, o3, { sellerPaid: el.checked })); return; }
   if (k === 'cus-sup' || k === 'cus-seller') {
