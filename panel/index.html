@@ -378,6 +378,14 @@ dialog::backdrop { background: rgba(8, 16, 12, .5); -webkit-backdrop-filter: blu
 .brand-mark { color: #1A1206; background: linear-gradient(135deg, #DDB763, #9A6E22); box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset; }
 .boot .brand-mark { position: relative; }
 @keyframes drift { from { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); } to { transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08); } }
+.globe-card { background: var(--bar); background-image: radial-gradient(120% 80% at 50% 38%, rgba(38, 122, 92, .35), transparent 70%); color: var(--bar-ink); border-color: transparent; display: grid; gap: 10px; overflow: hidden; }
+.globe-card .head .small, .globe-card p.small { color: var(--bar-muted); }
+.globe-slot { width: min(100%, 360px); aspect-ratio: 1 / 1; margin: -14px auto -18px; }
+#globe { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+#globe.drag { cursor: grabbing; }
+.globe-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.globe-card .chip { background: rgba(255, 255, 255, .08); color: var(--bar-ink); font-weight: 500; }
+.globe-card .chip b { color: var(--brass-hi); margin-left: 2px; }
 @media (max-width: 640px) { h2 { font-size: 23px; } .app-name { font-size: 16px; } }
 </style>
 </head>
@@ -588,6 +596,7 @@ function render() {
   var fresh = t !== lastTab; lastTab = t;
   view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, datalar: vDatalar, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, finans: vFinans, partnerler: vPartnerler, kullanicilar: vKullanicilar })[t]();
   if (fresh) playIn();
+  if (t === 'ozet') mountGlobe();
 }
 var inTimer = 0;
 function playIn() {
@@ -700,6 +709,29 @@ function hasExamples() { return COLS.some(function (col) { return arr(col).some(
 function exampleNotice() {
   return hasExamples() ? '<div class="notice"><span>Panelde nasıl çalıştığını göstermek için <b>örnek kayıtlar</b> var. Kendi verinizi girmeye başlarken silebilirsiniz.</span><button class="btn sm" data-act="wipe-examples">Örnek kayıtları sil</button></div>' : '';
 }
+var GEO = { 'almanya': [51, 10], 'germany': [51, 10], 'fransa': [46.5, 2.5], 'france': [46.5, 2.5], 'italya': [42.8, 12.5], 'italy': [42.8, 12.5], 'ispanya': [40.2, -3.5], 'spain': [40.2, -3.5], 'portekiz': [39.5, -8],
+  'ingiltere': [53, -1.5], 'birleşik krallık': [53, -1.5], 'uk': [53, -1.5], 'united kingdom': [53, -1.5], 'hollanda': [52.2, 5.3], 'netherlands': [52.2, 5.3], 'belçika': [50.6, 4.6], 'avusturya': [47.5, 14], 'isviçre': [46.8, 8.2],
+  'polonya': [52, 19.5], 'romanya': [45.8, 25], 'bulgaristan': [42.7, 25.3], 'yunanistan': [39, 22], 'sırbistan': [44, 20.8], 'macaristan': [47, 19.5], 'çekya': [49.8, 15.5], 'çek cumhuriyeti': [49.8, 15.5], 'danimarka': [56, 10],
+  'isveç': [62, 15], 'norveç': [61, 9], 'finlandiya': [64, 26], 'irlanda': [53.2, -8], 'rusya': [56, 38], 'ukrayna': [49, 32], 'abd': [39, -98], 'amerika': [39, -98], 'amerika birleşik devletleri': [39, -98], 'birleşik devletler': [39, -98],
+  'usa': [39, -98], 'united states': [39, -98], 'kanada': [52, -100], 'canada': [52, -100], 'meksika': [23, -102], 'brezilya': [-10, -52], 'arjantin': [-35, -64], 'peru': [-9.5, -75], 'şili': [-33, -71], 'çin': [35, 104],
+  'çin halk cumhuriyeti': [35, 104], 'china': [35, 104], 'japonya': [36, 138], 'japan': [36, 138], 'güney kore': [36.5, 127.8], 'güney kore cumhuriyeti': [36.5, 127.8], 'kore': [36.5, 127.8], 'hindistan': [22, 79], 'india': [22, 79],
+  'pakistan': [30, 70], 'bangladeş': [24, 90], 'sri lanka': [7.8, 80.7], 'vietnam': [16, 107.5], 'endonezya': [-2, 118], 'tayland': [15, 101], 'singapur': [1.35, 103.8], 'malezya': [4, 102], 'bae': [24, 54],
+  'birleşik arap emirlikleri': [24, 54], 'dubai': [25.2, 55.3], 'suudi arabistan': [24, 45], 'katar': [25.3, 51.2], 'kuveyt': [29.3, 47.6], 'israil': [31.5, 35], 'mısır': [27, 30], 'fas': [32, -6], 'tunus': [34, 9.5], 'cezayir': [28, 2.5],
+  'güney afrika': [-29, 24], 'nijerya': [9, 8], 'mauritius': [-20.2, 57.5], 'avustralya': [-25, 134], 'yeni zelanda': [-41, 174], 'azerbaycan': [40.3, 47.7], 'gürcistan': [42, 43.5], 'kazakistan': [48, 67], 'özbekistan': [41, 64],
+  'irak': [33, 44], 'iran': [32, 53], 'ürdün': [31, 36.5], 'lübnan': [33.9, 35.8] };
+function countryStats() {
+  var by = {};
+  arr('customers').forEach(function (c) {
+    if (c.stage === 'kayip') return;
+    parts(c.country).forEach(function (n) { var k = n.toLocaleLowerCase('tr'); (by[k] = by[k] || { name: titleTr(n), n: 0, at: GEO[k] || null }).n++; });
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'tr'); });
+}
+function mountGlobe() {
+  var slot = document.getElementById('globe-slot'); if (!slot || typeof Globe === 'undefined' || !Globe) return;
+  if (Globe.el.parentNode !== slot) slot.appendChild(Globe.el);
+  Globe.set(countryStats().filter(function (x) { return x.at; }).map(function (x) { return x.at; }));
+}
 function vOzet() {
   var cs = arr('customers'), active = cs.filter(function (c) { return c.stage !== 'kayip'; });
   var due = dueList(), late = due.filter(function (d) { return d.late; });
@@ -741,7 +773,14 @@ function vOzet() {
   }
   h += '</div></div>';
 
-  h += '<div class="stack"><div class="card"><h3>Müşteri hattı</h3><div class="funnel">';
+  h += '<div class="stack">';
+  var cst = countryStats();
+  h += '<div class="card globe-card"><div class="head" style="margin-bottom:0"><h3>Müşteri haritası</h3><span class="small">' + (cst.length ? cst.length + ' ülke' : '') + '</span></div>' +
+    '<div id="globe-slot" class="globe-slot" aria-hidden="true"></div>' +
+    (cst.length ? '<div class="chips">' + cst.slice(0, 8).map(function (x) { return '<span class="chip">' + esc(x.name) + ' <b class="num">' + x.n + '</b></span>'; }).join('') + (cst.length > 8 ? '<span class="chip">+' + (cst.length - 8) + ' ülke</span>' : '') + '</div>' +
+      '<p class="small">İstanbul’dan aktif müşterilerinizin ülkelerine. Sürükleyerek çevirebilirsiniz.</p>'
+      : '<p class="small">Müşterilerinize ülke girdikçe İstanbul’dan o ülkelere hatlar çizilir.</p>') + '</div>';
+  h += '<div class="card"><h3>Müşteri hattı</h3><div class="funnel">';
   STAGES.forEach(function (st) {
     var n = cs.filter(function (c) { return (c.stage || 'hedef') === st.k; }).length;
     h += '<div class="row"><span>' + esc(st.t) + '</span><div class="track"><div class="bar" style="width:' + Math.round(n / max * 100) + '%"></div></div><span class="num" style="text-align:right">' + n + '</span></div>';
@@ -1877,6 +1916,183 @@ document.addEventListener('input', function (e) {
   var m = el.getAttribute && el.getAttribute('data-m');
   if (m && el.tagName !== 'SELECT') M[m] = el.value;
 });
+
+/* ---------- Globe: dotted Earth, routes from Istanbul to customer countries ---------- */
+var Globe = (function () {
+  var cv = document.createElement('canvas'); cv.id = 'globe';
+  if (!cv.getContext) return null;
+  var ctx = cv.getContext('2d');
+  var LAND = 'k:00000,q:0160000,w:01fc0080,12:007f880000,19:010bf0021800,1f:00447e0043800,1l:007f0f80017f800,1r:0818e3f00857ffe0,1x:1ff4e87803c27ffff8,22:dffff33c00f9ffffffc,28:5ffff98e183b7fffffff,2e:2ffff8318006fffffffffc,2j:0ffffc206001dffffffff98,2p:061ffe1c000039ffffffffc00,2u:0307ff878000433fffffffe180,2z:0403fff3f000084ffffffffc0c0,34:0000fffdfe00053ffffffffff0c0,39:00007fff7f00006fffffffffff0400,3e:00003ffffd400007fffffffffffc000,3j:00000fffff980003ffffffffffff8000,3o:000007fffff000003ffaf7fffffff8000,3s:000007ffffd000001ebe1dfffffffe4000,3w:000003ffffc000003e7783bfffffff88000,41:000003ffffe000000780dffbffffffb040000,44:000001ffffe0000003c097fcffffffc610000,48:0000007ffff00000004f84fffffffffe620000,4c:0000003ffff80000001fe003ffffffffc180000,4f:0000000ffff00000001ffc01fffffffff8400000,4j:00000007fff800000007ffffffffffffff8000000,4m:00000003fe0400000003ffffffbfffffffe0000000,4p:000000017e0200000003fffff7f7fffffff80000000,4s:00000000be0000000001fffffefe83fffffe0000000,4u:000000000f0000000001ffffff3ff0fffffe40000000,4x:00000000078420000000ffffffeffc1fe3fa000000000,4z:0000000007cc060000007ffffff3fc03f0fc800000000,51:0000000000fc000000003ffffffcfc01f03f0100000000,52:00000000000f800000001ffffffe7800f00fc000000000,54:000000000003800000001fffffffb0003803f020000000,55:000000000000818000000fffffffe2001c0178000000000,57:0000000000004378000003ffffffff00060008040000000,58:00000000000017fe000001ffffffff00028000030000000,58:00000000000003ff000000feffffff00000020010000000,59:00000000000003ffe00000001fffff000000583000000000,59:00000000000007fff00000000ffffe000000287000000000,59:0000000000000ffff00000001ffff800000018f540000000,59:0000000000000ffffe0000001ffff000000018f618000000,59:0000000000000fffffc000000ffff00000000c360fc20000,59:0000000000000ffffff0000007ffe0000000040401e00000,58:0000000000000ffffff0000007ffe0000000038003e0000,57:00000000000007ffffe000000fffc000000000020120000,56:00000000000007ffffc000000fffc000000000000200000,55:00000000000007ffff8000001fff800000000001e400000,53:00000000000007ffff0000003fff08000000001f180000,51:00000000000003fffe000000fffc70000000007f700008,50:00000000000001fffc000000fff0e000000001ffe0000,4x:00000000000003fff8000001ffc3000000003fffc0400,4v:00000000000007ffe0000003ff8600000001ffff8000,4t:00000000000007ff00000007fe0800000007fffe0000,4q:0000000000000ffc0000000ff8000000001ffff8000,4n:0000000000001ff80000001fe000000000ffffe000,4k:0000000000007fe00000003f0000000003ffff000,4h:0000000000007f800000007c000000000fcff8000,4d:000000000001fe00000003c000000000705f8000,4a:000000000003f000000000000000000000f8010,46:00000000000fe0000000000000000000078000,42:00000000001f0000000000000000000000018,3y:00000000003800000000000000000000c010,3u:00000000007000000000000000000000020,3q:0000000001c00000000000000000000060,3l:000000000380000000000000000000000,3g:000000000e000000000000000000000,3b:000000001800000000000000000000,37:00000000300000000000000000000,31:0000000060000000000000000000,2w:00000000000000000000000000,2r:0000000000000000000000000,2m:000000000000000000000000,2g:0000000000000000000000,2a:000000100000000000000,25:00000080000020081000,1z:00000200000f9fff80,1t:0000080003fbfff80,1n:0000600fffffffc,1h:009cc0ffffffe0,1b:0ffe07fffff8,15:3ff07ffffe0,z:1fc1ffff8,t:3f9fffe0,m:3ffff8';
+  var STEP = 1.9, D = Math.PI / 180, TAU = Math.PI * 2;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Land dots */
+  var dots = [];
+  (function () {
+    var lat = 84;
+    LAND.split(',').forEach(function (row) {
+      var p = row.split(':'), n = parseInt(p[0], 36), hex = p[1];
+      var c = Math.cos(lat * D), s = Math.sin(lat * D);
+      for (var i = 0; i < n; i++) {
+        if ((parseInt(hex.charAt(i >> 2), 16) >> (3 - (i & 3))) & 1) {
+          dots.push({ c: c, s: s, l: (-180 + (i + 0.5) * 360 / n) * D, ph: Math.random() * TAU });
+        }
+      }
+      lat -= STEP;
+    });
+  })();
+
+  /* Routes: origin Istanbul, destinations in the regions named on the page */
+  var HOME = [41.0, 29.0];
+  function vec(la, lo) { var c = Math.cos(la * D); return [c * Math.sin(lo * D), Math.sin(la * D), c * Math.cos(lo * D)]; }
+  var SEG = 40;
+  var routes = [], sig = '';
+  function mk(d, k) {
+    var a = vec(HOME[0], HOME[1]), b = vec(d[0], d[1]);
+    var dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2], om = Math.acos(dot), so = Math.sin(om);
+    var lift = Math.min(0.34, om * 0.42), pts = [];
+    for (var i = 0; i <= SEG; i++) {
+      var t = i / SEG, f1 = Math.sin((1 - t) * om) / so, f2 = Math.sin(t * om) / so;
+      var r = 1 + Math.sin(Math.PI * t) * lift;
+      pts.push([(a[0] * f1 + b[0] * f2) * r, (a[1] * f1 + b[1] * f2) * r, (a[2] * f1 + b[2] * f2) * r]);
+    }
+    return { pts: pts, end: b, off: (k * 0.37) % 1, sp: 0.16 + (k % 4) * 0.02 };
+  }
+  function setRoutes(list) {
+    var n = list.map(function (d) { return d.join(','); }).join(';'); if (n === sig) return; sig = n;
+    routes = list.map(mk); if (reduce && W) draw(0, 1);
+  }
+  var homeV = vec(HOME[0], HOME[1]);
+
+  var W = 0, R = 0, cx = 0, cy = 0, dpr = 1;
+  var lon0 = 44 * D, TILT = 24 * D, ct = Math.cos(TILT), st = Math.sin(TILT);
+  var visible = true, dragging = false, lastX = 0, born = 0, last = 0, raf = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; if (!W) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = W * 0.42; cx = W / 2; cy = W / 2;
+    if (reduce) draw(0, 1);
+  }
+
+  /* Earth-fixed unit vector -> screen [x, y, depth] */
+  function proj(v, sl, cl) {
+    var x = v[0] * cl - v[2] * sl, z = v[0] * sl + v[2] * cl;
+    return [cx + x * R, cy - (v[1] * ct - z * st) * R, v[1] * st + z * ct];
+  }
+
+  function draw(t, k) {
+    if (!W) return;
+    ctx.clearRect(0, 0, W, W);
+    var sl = Math.sin(lon0), cl = Math.cos(lon0), i, d, x, z, y2, z2, a;
+    var base = R * 0.0068;
+
+    /* halo */
+    var g = ctx.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 1.2);
+    g.addColorStop(0, 'rgba(200,169,110,0)'); g.addColorStop(0.42, 'rgba(200,169,110,.085)'); g.addColorStop(1, 'rgba(200,169,110,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.2, 0, TAU); ctx.fill();
+
+    /* far side, seen through the sphere */
+    ctx.fillStyle = '#C8A96E';
+    for (i = 0; i < dots.length; i++) {
+      d = dots[i]; x = d.c * Math.sin(d.l - lon0); z = d.c * Math.cos(d.l - lon0);
+      z2 = d.s * st + z * ct; if (z2 >= 0) continue;
+      y2 = d.s * ct - z * st;
+      ctx.globalAlpha = 0.085 * k;
+      ctx.fillRect(cx + x * R * 0.985 - base * 0.6, cy - y2 * R * 0.985 - base * 0.6, base * 1.2, base * 1.2);
+    }
+
+    /* body */
+    ctx.globalAlpha = 1;
+    g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g.addColorStop(0, 'rgba(30,84,64,.9)'); g.addColorStop(1, 'rgba(7,20,15,.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,169,110,.28)'; ctx.lineWidth = 1; ctx.stroke();
+
+    /* near side */
+    for (i = 0; i < dots.length; i++) {
+      d = dots[i]; x = d.c * Math.sin(d.l - lon0); z = d.c * Math.cos(d.l - lon0);
+      z2 = d.s * st + z * ct; if (z2 < 0) continue;
+      y2 = d.s * ct - z * st;
+      a = (0.3 + 0.7 * z2) * (0.82 + 0.18 * Math.sin(t * 0.0016 + d.ph));
+      ctx.globalAlpha = a * k;
+      ctx.fillStyle = z2 > 0.55 ? '#E6CD97' : '#C8A96E';
+      ctx.beginPath(); ctx.arc(cx + x * R, cy - y2 * R, base * (0.7 + 0.5 * z2), 0, TAU); ctx.fill();
+    }
+
+    /* routes */
+    ctx.lineCap = 'round';
+    var grow = Math.min(1, Math.max(0, (k - 0.35) / 0.65));
+    routes.forEach(function (r) {
+      var head = reduce ? 2 : ((t * 0.001 * r.sp + r.off) % 1.5), prev = null, p, j, vis, u, glow;
+      var lim = Math.floor(SEG * grow);
+      for (j = 0; j <= lim; j++) {
+        p = proj(r.pts[j], sl, cl);
+        var dx = p[0] - cx, dy = p[1] - cy;
+        vis = p[2] > 0 || dx * dx + dy * dy > R * R * 1.002;
+        if (prev && vis && prev.v) {
+          u = j / SEG; glow = head - u; glow = (glow > 0 && glow < 0.3) ? 1 - glow / 0.3 : 0;
+          ctx.globalAlpha = 0.2 + 0.75 * glow;
+          ctx.strokeStyle = glow > 0.05 ? '#F3E2B6' : '#C8A96E';
+          ctx.lineWidth = 1 + glow * 0.9;
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p[0], p[1]); ctx.stroke();
+        }
+        prev = { x: p[0], y: p[1], v: vis };
+      }
+      p = proj(r.end, sl, cl);
+      if (p[2] > 0 && grow === 1) {
+        var hit = head - 1; hit = (hit > 0 && hit < 0.5) ? hit / 0.5 : -1;
+        ctx.globalAlpha = 0.95; ctx.fillStyle = '#F3E2B6';
+        ctx.beginPath(); ctx.arc(p[0], p[1], base * 1.5, 0, TAU); ctx.fill();
+        if (hit >= 0) {
+          ctx.globalAlpha = 0.6 * (1 - hit); ctx.strokeStyle = '#F3E2B6'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(p[0], p[1], base * (1.5 + hit * 5), 0, TAU); ctx.stroke();
+        }
+      }
+    });
+
+    /* home */
+    var h = proj(homeV, sl, cl);
+    if (h[2] > 0) {
+      g = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], base * 9);
+      g.addColorStop(0, 'rgba(243,226,182,.5)'); g.addColorStop(1, 'rgba(243,226,182,0)');
+      ctx.globalAlpha = k; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h[0], h[1], base * 9, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#FFF4D6'; ctx.beginPath(); ctx.arc(h[0], h[1], base * 2.1, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    if (!born) born = t;
+    var dt = last ? Math.min(t - last, 60) : 16; last = t;
+    if (!visible || document.hidden) return;
+    if (!dragging) {
+      /* lingers while Türkiye faces the viewer, hurries across the Pacific */
+      var w = 3.1 * D * (1 + 1.5 * (1 - Math.cos(lon0 - 24 * D)));
+      lon0 -= w * dt / 1000;
+    }
+    var k = Math.min(1, (t - born) / 1600);
+    draw(t, 1 - Math.pow(1 - k, 3));
+  }
+
+  cv.addEventListener('pointerdown', function (e) { dragging = true; lastX = e.clientX; cv.classList.add('drag'); try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+  cv.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    lon0 -= (e.clientX - lastX) / R; lastX = e.clientX;
+    if (reduce) draw(0, 1);
+  });
+  function drop() { dragging = false; cv.classList.remove('drag'); }
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(cv); else window.addEventListener('resize', resize);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(cv);
+  resize();
+  if (reduce) { lon0 = 22 * D; draw(0, 1); } else { raf = requestAnimationFrame(frame); }
+  return { el: cv, set: setRoutes };
+})();
 
 /* ---------- Start ---------- */
 var elLogin = document.getElementById('login'), elApp = document.getElementById('app');
