@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deri İhracat Paneli</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%; src: url(fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2-variations"); unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+19D, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+272, U+2B9-2BA, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E24-1E25, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+2113; }
+@font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%; src: url(fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"); unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF; }
+@font-face { font-family: "Instrument Sans Variable"; font-style: normal; font-display: swap; font-weight: 400 700; src: url(fonts/instrument-sans-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3; }
+@font-face { font-family: "Instrument Sans Variable"; font-style: normal; font-display: swap; font-weight: 400 700; src: url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2191, U+2193, U+2212; }
 /* Plan: a working ledger for a leather export broker. Calm paper surface, bottle-green accent,
    stage colors carry the pipeline. Sticky tab bar, one view at a time, dialogs for entry. */
 :root {
@@ -249,6 +253,15 @@ body.ro [data-w] { display: none; }
 .dat-tools select { min-height: 36px; }
 .dat-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .dkv { margin-top: 16px; } .dkv dt { font-size: 12px; color: var(--muted); margin-top: 12px; } .dkv dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+input.edit-in, textarea.edit-in { border: 1px solid transparent; background: none; box-shadow: none; padding: 4px 8px; margin-left: -9px; border-radius: 6px; min-height: 0; width: 100%; }
+input.edit-in:hover, textarea.edit-in:hover { border-color: var(--line); background: var(--panel); }
+input.edit-in:focus, textarea.edit-in:focus { border-color: var(--accent); background: var(--panel); }
+input.ds-name { font-family: var(--display); font-size: 20px; font-weight: 600; }
+textarea.ds-desc { field-sizing: content; font-size: 13px; color: var(--muted); resize: none; min-height: 0; line-height: 1.45; }
+.dat-id { flex: 1; min-width: 0; max-width: 80ch; display: grid; gap: 2px; }
+th input.th-in { font-size: 12px; font-weight: 600; color: var(--muted); padding: 3px 6px; margin-left: -7px; min-width: 9ch; text-overflow: ellipsis; }
+th input.th-in:focus { color: var(--ink); }
+body.ro .edit-in { pointer-events: none; }
 td.clip { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .namebtn { border: 0; background: none; padding: 0; font-weight: 600; cursor: pointer; text-align: left; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .namebtn:hover { text-decoration-color: var(--accent); }
@@ -282,6 +295,90 @@ td .row-btns { flex-wrap: nowrap; }
   .funnel .row { grid-template-columns: 104px minmax(0, 1fr) 24px; }
   .mail textarea { min-height: 300px; }
 }
+
+/* ---------- Look v2: deep bottle-green bar, brass thread, Archivo + Instrument Sans ---------- */
+:root {
+  --bg: #F4F3EE; --ink: #15211C; --muted: #5C6861; --line: #DDDED6; --accent: #1B5A44; --accent-soft: #E2EEE8;
+  --brass: #A97B2C; --brass-soft: #F3E9D4; --brass-hi: #D8B05C; --bar: #10241D; --bar-ink: #EEF3EF; --bar-muted: #A3B8AD;
+  --shadow: 0 1px 0 rgba(21, 33, 28, .04), 0 12px 28px -22px rgba(21, 33, 28, .38); --shadow-up: 0 1px 0 rgba(21, 33, 28, .04), 0 22px 40px -24px rgba(21, 33, 28, .45);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --body: "Instrument Sans Variable", "Segoe UI", Helvetica, Arial, sans-serif;
+  --display: "Archivo Variable", "Instrument Sans Variable", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brass: #D9B36A; --brass-soft: #3A2F17; --bar: #0B1411; --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 30px -22px #000; --shadow-up: 0 1px 0 rgba(0, 0, 0, .3), 0 22px 40px -22px #000; } }
+:root[data-theme="dark"] { --brass: #D9B36A; --brass-soft: #3A2F17; --bar: #0B1411; --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 30px -22px #000; --shadow-up: 0 1px 0 rgba(0, 0, 0, .3), 0 22px 40px -22px #000; }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+body { letter-spacing: -.003em; }
+body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 460px; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 100% at 10% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), radial-gradient(40% 90% at 94% 0%, color-mix(in srgb, var(--brass) 12%, transparent), transparent 70%); }
+h1, h2, h3 { font-stretch: 108%; letter-spacing: -.015em; }
+h2 { font-size: 26px; font-weight: 650; }
+h3 { font-size: 16.5px; }
+.head h2::after { content: ""; display: block; width: 34px; height: 3px; margin-top: 8px; border-radius: 2px; background: var(--brass); transform-origin: left center; }
+.view-in .head h2::after { animation: grow .7s var(--ease) .18s both; }
+.num, .tile b, td.num { font-variant-numeric: tabular-nums; }
+
+/* Bar */
+.top { background: var(--bar); border-bottom: 0; box-shadow: 0 10px 26px -18px rgba(0, 0, 0, .6); }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--brass-hi) 18%, var(--brass-hi) 82%, transparent); opacity: .45; pointer-events: none; }
+.top :focus-visible { outline-color: var(--brass-hi); }
+.app-name { color: var(--bar-ink); display: flex; align-items: center; gap: 10px; font-stretch: 112%; font-size: 17px; letter-spacing: -.01em; padding-top: 12px; }
+.app-name .mark { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 700; font-stretch: 100%; color: #1A1206; background: linear-gradient(135deg, #DDB763, #9A6E22); box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset; }
+.top .status, .top .who { padding-top: 12px; }
+.top .status { color: var(--bar-muted); } .top .who { color: var(--bar-ink); font-size: 13px; }
+.top .who .btn { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); color: var(--bar-ink); }
+.top .who .btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .3); color: #fff; }
+.tabs { position: relative; }
+.tabs a { color: var(--bar-muted); padding: 12px 12px 13px; border-bottom-color: transparent; font-weight: 500; }
+.tabs a:hover, .tabs a[aria-current="page"] { color: #fff; border-bottom-color: transparent; }
+.tab-ink { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--brass-hi); pointer-events: none; transition: transform .42s var(--ease), width .42s var(--ease); }
+
+/* Surfaces */
+.card, .tw, .col, .ds-tab { box-shadow: var(--shadow); }
+.card, .tw, .col, .empty { border-radius: 10px; }
+.card { transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s ease; background-image: radial-gradient(260px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, var(--brass) 9%, transparent), transparent 70%); }
+.tile:hover, .sup:hover, .seller:hover { transform: translateY(-3px); box-shadow: var(--shadow-up); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.tile { position: relative; overflow: hidden; padding-top: 20px; }
+.tile::before { content: ""; position: absolute; left: 16px; top: 0; width: 30px; height: 3px; border-radius: 0 0 3px 3px; background: var(--brass); transition: width .35s var(--ease); }
+.tile:hover::before { width: 56px; }
+.tile b { font-size: 32px; font-weight: 650; font-stretch: 96%; letter-spacing: -.02em; }
+.fin-row .tile b { font-size: 25px; }
+.empty { background: color-mix(in srgb, var(--panel) 55%, transparent); padding: 36px 16px; }
+.funnel .bar { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--brass-hi))); }
+.funnel .track { border-radius: 6px; }
+.chip { border-radius: 999px; padding: 2px 9px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent); }
+
+/* Controls */
+.btn { border-radius: 8px; font-weight: 550; }
+.btn:not(.primary):not(.danger):not([disabled]):hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { position: relative; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent)); box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 8px 16px -10px color-mix(in srgb, var(--accent) 75%, #000); }
+.btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .3) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+.btn.primary:hover::after { transform: translateX(120%); transition: transform .7s ease; }
+.top .who .btn:hover { color: #fff; }
+input[type="text"], input[type="password"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="search"], select, textarea { border-radius: 8px; }
+.seg { border-radius: 8px; }
+
+/* Tables */
+th { background: color-mix(in srgb, var(--bg) 55%, var(--panel)); letter-spacing: .01em; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
+tbody tr td:first-child { transition: box-shadow .2s ease; }
+tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Dialog + login */
+dialog { border-radius: 14px; box-shadow: 0 40px 90px -36px rgba(0, 0, 0, .6); }
+dialog::backdrop { background: rgba(8, 16, 12, .5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.dlg-h h3 { font-size: 19px; }
+.login, .boot { background: #0D1F19; overflow: hidden auto; }
+.login::before, .boot::before { content: ""; position: absolute; inset: -20%; pointer-events: none;
+  background: radial-gradient(38% 42% at 24% 26%, rgba(38, 122, 92, .75), transparent 70%), radial-gradient(34% 38% at 78% 76%, rgba(190, 142, 58, .5), transparent 70%), radial-gradient(30% 30% at 70% 18%, rgba(27, 90, 68, .6), transparent 70%);
+  animation: drift 16s ease-in-out infinite alternate; }
+.login-card { position: relative; border-radius: 14px; border-top: 3px solid var(--brass-hi); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .8); }
+.login-card h1 { font-size: 27px; }
+.brand-mark { color: #1A1206; background: linear-gradient(135deg, #DDB763, #9A6E22); box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset; }
+.boot .brand-mark { position: relative; }
+@keyframes drift { from { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); } to { transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08); } }
+@media (max-width: 640px) { h2 { font-size: 23px; } .app-name { font-size: 16px; } }
 </style>
 </head>
 <body>
@@ -298,7 +395,7 @@ td .row-btns { flex-wrap: nowrap; }
 <div id="app" hidden>
 <header class="top">
   <div class="top-in">
-    <div class="app-name">Deri İhracat Paneli</div>
+    <div class="app-name"><span class="mark" aria-hidden="true">Dİ</span>Deri İhracat Paneli</div>
     <nav class="tabs" id="tabs" aria-label="Bölümler">
       <a href="#ozet">Özet</a>
       <a href="#musteriler">Müşteriler</a>
@@ -356,6 +453,14 @@ try { cv = localStorage.getItem('dp-cv') === 'pano' ? 'pano' : 'liste'; } catch 
 var ff = 'acik', fsup = '';                    // finance filters
 var kf = '', upNote = '';                     // catalog filter, upload message
 var view = document.getElementById('view'), dlg = document.getElementById('dlg');
+var ink = document.createElement('i'); ink.className = 'tab-ink'; document.getElementById('tabs').appendChild(ink);
+function moveInk() { var a = document.querySelector('#tabs a[aria-current="page"]'); if (!a || !a.offsetWidth) return; ink.style.width = Math.max(8, a.offsetWidth - 24) + 'px'; ink.style.transform = 'translateX(' + (a.offsetLeft + 12) + 'px)'; }
+window.addEventListener('resize', moveInk);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInk);
+if (window.matchMedia && matchMedia('(hover: hover)').matches) document.addEventListener('pointermove', function (e) {
+  var c = e.target.closest && e.target.closest('.card'); if (!c) return;
+  var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
 var q = '';                                   // customer search
 var dds = '', dq = '', dpr = '', dco = '', dst = '', dNote = '';   // data tab: dataset, search, filters, message
 var M = { customerId: '', supplierId: '', type: 'intro', lang: 'en', subject: '', body: '', busy: false, note: '' };
@@ -478,6 +583,7 @@ function render() {
   var due = dueList().filter(function (d) { return d.late; }).length;
   var oz = document.querySelector('#tabs a[href="#ozet"]');
   oz.innerHTML = 'Özet' + (due ? '<span class="cnt">' + due + '</span>' : '');
+  moveInk();
   if (!ready) { view.innerHTML = '<p class="muted">Veriler yükleniyor…</p>'; return; }
   var fresh = t !== lastTab; lastTab = t;
   view.innerHTML = ({ ozet: vOzet, musteriler: vMusteriler, datalar: vDatalar, ureticiler: vUreticiler, saticilar: vSaticilar, kataloglar: vKataloglar, mail: vMail, numuneler: vNumuneler, siparisler: vSiparisler, finans: vFinans, partnerler: vPartnerler, kullanicilar: vKullanicilar })[t]();
@@ -753,6 +859,12 @@ function dataFiltered(ds) {
     return Object.keys(r.v || {}).some(function (k) { return String(r.v[k]).toLocaleLowerCase('tr').indexOf(s) >= 0; });
   });
 }
+function colLabel(ds, k) { var c = (ds.cols || []).filter(function (x) { return x.k === k; })[0]; return c ? c.label : ''; }
+function thIn(ds, ro, fb) {
+  var k = (ds.map || {})[ro]; if (!k) return '<th>' + esc(fb || '') + '</th>';
+  var l = colLabel(ds, k);
+  return '<th><input type="text" class="edit-in th-in" data-chg="col-label" data-id="' + esc(ds.id) + '" data-k="' + esc(k) + '" value="' + esc(l) + '" size="' + Math.min(24, Math.max(8, l.length)) + '" title="Başlığı değiştirmek için tıklayıp yazın" aria-label="Sütun başlığı: ' + esc(l) + '"></th>';
+}
 function dataBody(ds) {
   var all = dsRows(ds.id), rows = dataFiltered(ds), m = ds.map || {};
   var todo = rows.filter(function (r) { return !cus(r.customerId) && dv(ds, r, 'company'); }).length;
@@ -760,7 +872,7 @@ function dataBody(ds) {
     (todo ? '<button class="btn sm" data-w data-act="dat-all-cus">Görünen ' + todo + ' kaydı müşterilere aktar</button>' : '') + '</div>';
   if (!all.length) return h + '<div class="empty">Bu datada kayıt yok. “Satır ekle” ile ilk kaydı girin.</div>';
   if (!rows.length) return h + '<div class="empty">Bu aramaya veya süzgece uyan kayıt yok. Aramayı temizleyin ya da süzgeçleri “Tümü”ne alın.</div>';
-  h += '<div class="tw"><table style="min-width:960px"><thead><tr>' + (m.priority ? '<th>Öncelik</th>' : '') + '<th>Firma</th>' + (m.country ? '<th>Ülke</th>' : '') + '<th>E-posta</th><th>Telefon</th><th>Durum</th><th></th></tr></thead><tbody>';
+  h += '<div class="tw"><table style="min-width:960px"><thead><tr>' + (m.priority ? thIn(ds, 'priority') : '') + thIn(ds, 'company', 'Firma') + (m.country ? thIn(ds, 'country') : '') + thIn(ds, 'email', 'E-posta') + thIn(ds, 'phone', 'Telefon') + '<th>Durum</th><th></th></tr></thead><tbody>';
   rows.forEach(function (r) {
     var id = esc(r.id), pr = dv(ds, r, 'priority'), em = dv(ds, r, 'email'), mail = firstMail(em), ph = dv(ds, r, 'phone'), c = cus(r.customerId);
     h += '<tr>' + (m.priority ? '<td>' + (pr ? '<span class="chip ' + (pr === 'A' ? 'acc' : '') + '">' + esc(pr) + '</span>' : '') + '</td>' : '') +
@@ -784,7 +896,9 @@ function vDatalar() {
   h += '<div class="ds-pick" role="group" aria-label="Data seçin">' + list.map(function (d) {
     return '<button class="ds-tab" data-act="ds-open" data-id="' + esc(d.id) + '" aria-pressed="' + (d.id === ds.id) + '"><b>' + esc(d.name || 'Adsız data') + '</b><span>' + dsRows(d.id).length + ' kayıt</span></button>';
   }).join('') + '</div>';
-  h += '<div class="dat-note"><p class="small muted">' + esc(ds.note || 'Açıklama girilmedi.') + '</p><button class="btn sm" data-w data-act="ds-edit" data-id="' + esc(ds.id) + '">Datayı düzenle</button></div>';
+  h += '<div class="dat-note"><div class="dat-id"><input type="text" class="edit-in ds-name" data-chg="ds-name" data-id="' + esc(ds.id) + '" value="' + esc(ds.name || '') + '" aria-label="Data adı" title="Adı değiştirmek için tıklayıp yazın">' +
+    '<textarea class="edit-in ds-desc" rows="2" data-chg="ds-note" data-id="' + esc(ds.id) + '" aria-label="Açıklama" placeholder="Açıklama yazın">' + esc(ds.note || '') + '</textarea></div>' +
+    '<button class="btn sm" data-w data-act="ds-edit" data-id="' + esc(ds.id) + '">Sütunları düzenle</button></div>';
   h += '<div class="dat-tools"><input type="search" id="dat-q" placeholder="Firma, ülke, e-posta veya not ara" value="' + esc(dq) + '" style="width:260px" aria-label="Datada ara">' +
     (prs.length ? '<select class="inline" data-chg="dat-pr" aria-label="Önceliğe göre süz">' + opt([['', 'Tüm öncelikler']].concat(prs.map(function (x) { return [x, 'Öncelik ' + x]; })), dpr) + '</select>' : '') +
     (cos.length ? '<select class="inline" data-chg="dat-co" aria-label="Ülkeye göre süz">' + opt([['', 'Tüm ülkeler']].concat(cos.map(function (x) { return [x, titleTr(x)]; })), dco) + '</select>' : '') +
@@ -814,13 +928,27 @@ function editDataRow(id, dsId) {
 }
 function editDataset(id) {
   var ds = dsGet(id); if (!ds) return;
-  var colOpts = [['', 'Yok']].concat((ds.cols || []).map(function (c) { return [c.k, c.label]; })), vals = { name: ds.name, note: ds.note };
+  var cols = ds.cols || [], vals = { name: ds.name, note: ds.note };
   var fields = [{ k: 'name', label: 'Data adı', req: true, full: true }, { k: 'note', label: 'Açıklama', type: 'textarea', full: true },
-    { type: 'help', label: 'Hangi sütunun ne olduğunu seçin. Tablo, süzgeçler ve müşterilere aktarma bu eşleşmeyi kullanır.' }];
+    { type: 'help', label: 'Sütun başlıkları: istediğiniz başlığı değiştirin. Kayıtlardaki bilgiler aynı kalır.' }];
+  cols.forEach(function (c, i) { fields.push({ k: 'l_' + c.k, label: (i + 1) + '. sütun başlığı' }); vals['l_' + c.k] = c.label; });
+  fields.push({ k: 'addCol', label: 'Yeni sütun ekle', full: true, ph: 'Yeni sütunun başlığını yazın; boş bırakırsanız eklenmez' });
+  if (cols.length) fields.push({ k: 'delCols', label: 'Silinecek sütunlar (işaretlediğiniz sütun, içindeki bilgilerle birlikte silinir)', type: 'multi', options: cols.map(function (c) { return [c.k, c.label]; }) });
+  fields.push({ type: 'help', label: 'Hangi sütunun ne olduğunu seçin. Tablo, süzgeçler ve müşterilere aktarma bu eşleşmeyi kullanır.' });
+  var colOpts = [['', 'Yok']].concat(cols.map(function (c) { return [c.k, c.label]; }));
   D_ROLES.forEach(function (ro) { fields.push({ k: 'm_' + ro[0], label: ro[1], type: 'select', options: colOpts }); vals['m_' + ro[0]] = (ds.map || {})[ro[0]] || ''; });
-  openForm('Datayı düzenle', fields, vals, function (v) {
-    var map = {}; D_ROLES.forEach(function (ro) { if (v['m_' + ro[0]]) map[ro[0]] = v['m_' + ro[0]]; });
-    save('datasets', id, Object.assign({}, S.datasets[id], { name: v.name, note: v.note, map: map }));
+  openForm('Datayı ve sütunları düzenle', fields, vals, function (v) {
+    var del = v.delCols || [], map = {}, mx = -1;
+    var nc = cols.filter(function (c) { return del.indexOf(c.k) < 0; }).map(function (c) { return { k: c.k, label: v['l_' + c.k] || c.label }; });
+    cols.forEach(function (c) { var n = parseInt(String(c.k).slice(1), 10); if (n > mx) mx = n; });
+    if (v.addCol) nc.push({ k: 'c' + pad(mx + 1), label: v.addCol });
+    D_ROLES.forEach(function (ro) { var k = v['m_' + ro[0]]; if (k && del.indexOf(k) < 0) map[ro[0]] = k; });
+    var items = [{ col: 'datasets', id: id, data: Object.assign({}, S.datasets[id], { name: v.name, note: v.note, cols: nc, map: map }) }];
+    if (del.length) dsRows(id).forEach(function (r) {
+      var vv = Object.assign({}, r.v || {}), hit = false; del.forEach(function (k) { if (k in vv) { delete vv[k]; hit = true; } });
+      if (hit) items.push({ col: 'dataRows', id: r.id, data: Object.assign({}, r, { v: vv }) });
+    });
+    saveMany(items);
   }, function () { if (dds === id) dds = ''; removeMany('dataRows', dsRows(id).map(function (r) { return r.id; })); remove('datasets', id); });
 }
 function parseTable(t) {
@@ -1717,6 +1845,14 @@ document.addEventListener('change', function (e) {
   if (k === 'fin-filter') { ff = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'fin-sup') { fsup = el.value; el.blur(); pending = false; render(); return; }
   if (k === 'cus-filter') { sf = el.value; el.blur(); pending = false; render(); return; }
+  if (k === 'ds-name' || k === 'ds-note' || k === 'col-label') {
+    var dsE = S.datasets[id], val = el.value.trim(); el.blur(); if (!dsE) return;
+    if (k === 'ds-note') { if (val !== (dsE.note || '')) save('datasets', id, Object.assign({}, dsE, { note: val })); return; }
+    if (!val) { pending = false; render(); return; }
+    if (k === 'ds-name') { if (val !== dsE.name) save('datasets', id, Object.assign({}, dsE, { name: val })); return; }
+    var ck = el.getAttribute('data-k'), changed = false, ncs = (dsE.cols || []).map(function (c) { if (c.k !== ck || c.label === val) return c; changed = true; return { k: c.k, label: val }; });
+    if (changed) save('datasets', id, Object.assign({}, dsE, { cols: ncs })); return;
+  }
   if (k === 'dat-st') { el.blur(); var dr = S.dataRows[id]; if (dr) save('dataRows', id, Object.assign({}, dr, { st: el.value })); return; }
   if (k === 'dat-pr' || k === 'dat-co' || k === 'dat-sf') { if (k === 'dat-pr') dpr = el.value; else if (k === 'dat-co') dco = el.value; else dst = el.value; el.blur(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); pending = false; render(); return; }
   if (k === 'ord-seller-paid') { el.blur(); var o3 = S.orders[id]; if (o3) save('orders', id, Object.assign({}, o3, { sellerPaid: el.checked })); return; }
